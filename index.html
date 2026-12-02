@@ -272,6 +272,18 @@
 .trophy em { display: block; font-style: normal; color: var(--muted); font-size: 13px }
 .trophy .when { font-size: 12px; color: var(--muted); text-align: right; white-space: nowrap }
 .budnum { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px }
+.cmpmode { display: flex; gap: 4px; padding: 3px; border-radius: 12px; background: var(--sunk); margin-bottom: 10px }
+.cmpmode button { flex: 1; min-height: 40px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: 600 14px var(--body); cursor: pointer }
+.cmpmode button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow) }
+.cmpmode button:disabled { opacity: .4; cursor: default }
+.cmpposes { margin-bottom: 10px }
+.wipe { position: relative; width: 100%; max-width: 420px; margin: 0 auto; aspect-ratio: 9 / 16; max-height: 72vh; border-radius: 14px; overflow: hidden; background: var(--sunk); touch-action: none; cursor: ew-resize; user-select: none; -webkit-user-select: none }
+.wipe img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none }
+.wipeline { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25); pointer-events: none }
+.wipeline::after { content: "⇆"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 34px; height: 34px; border-radius: 50%; background: #fff; color: #111; display: grid; place-items: center; font-size: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.3) }
+.wipetag { position: absolute; top: 10px; padding: 4px 8px; border-radius: 8px; background: rgba(0,0,0,.55); color: #fff; font-size: 12px; font-weight: 600; pointer-events: none }
+.wipetag.l { left: 10px } .wipetag.r { right: 10px }
+#wiperange { width: 100%; max-width: 420px; display: block; margin: 10px auto 0; accent-color: var(--accent) }
 .budnum .budrest { flex-basis: 100%; font-size: 13px; color: var(--ink); font-weight: 600 }
 .marge { display: grid; gap: 4px; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--sunk); border: 1px solid var(--line) }
 .marge p { margin: 0 } .margehead { font-size: 14px; color: var(--muted) } .margehead b { color: var(--ink) } .margetxt { font-size: 14px; color: var(--ink) }
@@ -2583,6 +2595,7 @@ sommeil: Somme</pre></li>
   $("lightbox").onclick = (e) => { if (e.target === $("lightbox")) $("lightbox").hidden = true; };
   document.addEventListener("keydown", (e) => { if (e.key !== "Escape") return; if (G) closeGuide(); else $("lightbox").hidden = true; });
 
+  const CMP_MODE = "atlas-cmp-mode"; let cmpPose = "Face", cmpPos = 50;
   function renderCompare() {
     const ks = sortedKeys().filter((k) => Array.isArray(days[k].photos) && days[k].photos.length);
     const A = $("cmpA"), B = $("cmpB"), out = $("cmp");
@@ -2593,6 +2606,41 @@ sommeil: Somme</pre></li>
       ks.forEach((k) => { const o = document.createElement("option"); o.value = k; o.textContent = parseKey(k).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }); s.appendChild(o); }); s.value = v; };
     fill(A, ks[0]); fill(B, ks[ks.length - 1]);
     const pa = days[A.value].photos, pb = days[B.value].photos;
+    // deux façons de comparer : côte à côte, ou curseur avant / après sur la même photo
+    const both = POSES.filter((p) => pa.some((x) => poseOf(x) === p) && pb.some((x) => poseOf(x) === p));
+    let mode = "side"; try { mode = store.get(CMP_MODE) === "wipe" ? "wipe" : "side"; } catch (e) {}
+    if (A.value === B.value || !both.length) mode = "side";
+    const seg = el("div", "seg cmpmode"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Mode de comparaison");
+    [["side", "Côte à côte"], ["wipe", "Avant / après"]].forEach(([m, t]) => {
+      const b = el("button", null, t); b.type = "button"; b.id = "cmpm-" + m; b.setAttribute("aria-pressed", String(mode === m));
+      b.disabled = m === "wipe" && (A.value === B.value || !both.length);
+      b.onclick = () => { try { store.set(CMP_MODE, m); } catch (e) {} renderCompare(); };
+      seg.appendChild(b);
+    });
+    out.appendChild(seg);
+    if (mode === "wipe") {
+      if (!both.includes(cmpPose)) cmpPose = both[0];
+      if (both.length > 1) {
+        const chips = el("div", "chips cmpposes");
+        both.forEach((p) => { const c = el("button", "chip", p); c.type = "button"; c.setAttribute("aria-pressed", String(p === cmpPose)); c.onclick = () => { cmpPose = p; renderCompare(); }; chips.appendChild(c); });
+        out.appendChild(chips);
+      }
+      const a = pa.filter((x) => poseOf(x) === cmpPose).pop(), b = pb.filter((x) => poseOf(x) === cmpPose).pop();
+      const box = el("div", "wipe"), ib = el("img"), ia = el("img"), line = el("div", "wipeline"), la = el("span", "wipetag l", "Avant · " + fmtShort(A.value)), lb = el("span", "wipetag r", "Après · " + fmtShort(B.value));
+      ib.src = srcFor(b.id); ib.alt = cmpPose + ", " + fmtLong(B.value); ia.src = srcFor(a.id); ia.alt = cmpPose + ", " + fmtLong(A.value); ia.className = "wa";
+      ib.decoding = ia.decoding = "async"; ib.draggable = ia.draggable = false;
+      box.append(ib, ia, line, la, lb);
+      const rg = el("input"); rg.type = "range"; rg.min = "0"; rg.max = "100"; rg.step = "1"; rg.value = String(cmpPos); rg.id = "wiperange"; rg.setAttribute("aria-label", "Curseur avant / après");
+      const set = (v) => { cmpPos = Math.max(0, Math.min(100, v)); ia.style.clipPath = "inset(0 " + (100 - cmpPos) + "% 0 0)"; line.style.left = cmpPos + "%"; rg.value = String(Math.round(cmpPos)); };
+      rg.addEventListener("input", () => set(+rg.value));
+      const drag = (e) => { const r = box.getBoundingClientRect(); set(((e.clientX - r.left) / r.width) * 100); };
+      box.addEventListener("pointerdown", (e) => { e.preventDefault(); try { box.setPointerCapture(e.pointerId); } catch (x) {} drag(e); box.onpointermove = drag; });
+      const stop = () => { box.onpointermove = null; };
+      box.addEventListener("pointerup", stop); box.addEventListener("pointercancel", stop);
+      set(cmpPos);
+      out.append(box, rg, el("p", "hint", "Glisse sur la photo : à gauche « avant », à droite « après ». Même distance et même lumière d'une semaine à l'autre = comparaison fiable."));
+      return;
+    }
     POSES.filter((p) => pa.some((x) => poseOf(x) === p) || pb.some((x) => poseOf(x) === p)).forEach((pose) => {
       const row = el("div", "cmprow"); row.appendChild(el("div", "cmplabel", pose));
       const pair = el("div", "cmppair");
@@ -2765,7 +2813,7 @@ sommeil: Somme</pre></li>
   // hors ligne n'écrase jamais une saisie plus récente du même champ faite ailleurs.
   const OUTBOX_KEY = "carnet-outbox", CACHE_KEY = "carnet-cache", MARK_KEY = "carnet-mark", HIDE_KEY = "carnet-hide", META = ["date", "updatedAt", "ft"];
   const FATAL = ["invalid_argument", "quota_exceeded", "revoked", "not_granted", "capability_disabled", "capability_removed", "transform_error"];
-  const SEND_WAIT = (typeof window.__sendWait === "number" && window.__sendWait) || 20000, APP_V = "v27";
+  const SEND_WAIT = (typeof window.__sendWait === "number" && window.__sendWait) || 20000, APP_V = "v28";
   let outbox = {}, srv = {}, sending = {}, serverSeen = false, bootSlow = false, failures = 0, blocked = null, lastOk = null, cacheAt = null, pumpT = null, cacheT = null;
   let late = {}, gone = {}, lsOK = true, fragile = false, staged = false, bootInfo = null, diagSent = false;
   const sstore = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); return true; } catch (e) { return false; } } };
