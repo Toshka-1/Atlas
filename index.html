@@ -1626,7 +1626,7 @@ sommeil: Somme</pre></li>
     if (T.defHi < 900) marks.push([inCut(cur) ? 1100 : T.defHi + 500, fmtN(inCut(cur) ? 1100 : T.defHi + 500)]);
     marks.forEach(([v, t]) => { const s = el("span", null, t); s.style.left = pos(v) + "%"; sc.appendChild(s); });
     box.append(g, sc);
-    $("defhint").textContent = "Dépense " + fmtN(d.burn) + (d.est ? " (actives + repos moyen de " + fmtN(ra) + ")" : "") + " moins " + fmtN(state.kcal) + " mangées. La montre surestime souvent la muscu : regarde la tendance sur la semaine plutôt que le chiffre exact.";
+    $("defhint").textContent = "Dépense " + fmtN(d.burn) + (d.est ? " (actives + repos moyen de " + fmtN(ra) + ")" : "") + " moins " + fmtN(state.kcal) + " mangées. Regarde la tendance sur la semaine plutôt que le chiffre d'un jour.";
   }
 
   // ---------- budget de la semaine (lundi → dimanche) ----------
@@ -1687,7 +1687,6 @@ sommeil: Somme</pre></li>
         if (next === tday && tday.kc != null) top.appendChild(el("span", "budrest", "déjà " + fmtN(tday.kc) + ", reste " + fmtN(Math.max(0, r10(p - tday.kc)))));
         if (w.perDef > tgNow.defHi + 120) { const steps = Math.round((w.perDef - tgNow.defHi) / 0.045 / 500) * 500; hint = "C'est serré : plutôt que de manger moins, ajoute environ " + fmtN(steps) + " pas par jour, ou accepte de finir la semaine un peu au-dessus."; }
         else if (w.perDef < tgNow.defLo - 150) hint = "Tu as de la marge : " + (w.planned.length ? "le gros repas passe sans rien changer." : "tu peux prévoir un gros repas plus bas.");
-        if (gap < -400) hint = (hint ? hint + " " : "") + "Rappel : la montre surestime un peu la dépense, garde au moins tes protéines.";
       } else {
         top.append(el("strong", null, fmtN(r50(w.need))), el("span", null, "kcal de déficit encore à faire"));
       }
@@ -2813,7 +2812,7 @@ sommeil: Somme</pre></li>
   // hors ligne n'écrase jamais une saisie plus récente du même champ faite ailleurs.
   const OUTBOX_KEY = "carnet-outbox", CACHE_KEY = "carnet-cache", MARK_KEY = "carnet-mark", HIDE_KEY = "carnet-hide", META = ["date", "updatedAt", "ft"];
   const FATAL = ["invalid_argument", "quota_exceeded", "revoked", "not_granted", "capability_disabled", "capability_removed", "transform_error"];
-  const SEND_WAIT = (typeof window.__sendWait === "number" && window.__sendWait) || 20000, APP_V = "v28";
+  const SEND_WAIT = (typeof window.__sendWait === "number" && window.__sendWait) || 20000, APP_V = "v29";
   let outbox = {}, srv = {}, sending = {}, serverSeen = false, bootSlow = false, failures = 0, blocked = null, lastOk = null, cacheAt = null, pumpT = null, cacheT = null;
   let late = {}, gone = {}, lsOK = true, fragile = false, staged = false, bootInfo = null, diagSent = false;
   const sstore = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); return true; } catch (e) { return false; } } };
@@ -3251,8 +3250,8 @@ sommeil: Somme</pre></li>
   // ---------- objectif de la phase (demandé le 20 nov) ----------
   // Une date de fin, des objectifs (gras à perdre, force tenue, abdos nets), des points d'étape.
   // Analyse : en avance ou en retard, projection, et arrêt anticipé proposé quand tout est atteint.
-  // Gras perdu estimé à partir du déficit montre, compté à 75 % : la montre surestime la dépense en muscu.
-  const WATCH_F = 0.75, BENCH_RE = /^developpe couche(?!.*(halt|smith|incline))/;
+  // Gras perdu estimé à partir du déficit montre, compté en entier : décidé avec Antoine le 2 déc (sans balance, la montre fait foi).
+  const WATCH_F = 1, BENCH_RE = /^developpe couche(?!.*(halt|smith|incline))/;
   const daysBetween = (a, b) => Math.round((parseKey(b) - parseKey(a)) / 864e5);
   function goalProposal() { // d'après son plan : fin vers mars (mai au plus tard), ~85 → ~80 kg, bilan le 21 déc
     const p = phaseAt(todayKey());
