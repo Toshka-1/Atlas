@@ -315,6 +315,19 @@
 .gstat strong { font: 800 34px/1 var(--display) }
 .gstat span { font-size: 14px; color: var(--muted) }
 .gstat.good strong { color: var(--good) } .gstat.warn strong { color: var(--warn) }
+.subnav { position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; padding: 4px; margin: 0 -2px; border-radius: 14px; background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid var(--line) }
+.subnav button { min-height: 40px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font: 600 14px var(--body); cursor: pointer; padding: 0 4px }
+.subnav button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(15, 27, 45, .16) }
+#view-hist[data-sub] > [data-sub] { display: none !important }
+#view-hist[data-sub="resume"] > [data-sub="resume"]:not([hidden]), #view-hist[data-sub="force"] > [data-sub="force"]:not([hidden]), #view-hist[data-sub="photos"] > [data-sub="photos"]:not([hidden]), #view-hist[data-sub="hist"] > [data-sub="hist"]:not([hidden]) { display: grid !important }
+#view-hist[data-sub="resume"] > .wrapcard[data-sub="resume"]:not([hidden]) { display: flex !important }
+#kpis { display: none !important }
+.msheetbox { position: relative; padding-top: 8px } .msheetbox > .card { border: 0; box-shadow: none; padding: 4px 0 0; background: transparent }
+.mclose { position: sticky; top: 0; justify-self: end; z-index: 2; margin-bottom: -44px; background: var(--surface) }
+.msheetbox #mcard > .ch { padding-right: 48px }
+.recup .qrow:has(.scale) { grid-template-columns: 96px 1fr; align-items: center }
+.recup .qrow:has(.scale) .ql { display: grid; gap: 1px } .recup .qrow:has(.scale) .scale button { height: 34px }
+#wdet > summary { font-size: 14px }
 .wrapcard { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; border: 0; border-radius: 20px; color: #fff; text-align: left; cursor: pointer; font: inherit;
   background: radial-gradient(120% 140% at 100% 0%, #FF7A59 0%, rgba(255,122,89,0) 55%), radial-gradient(120% 140% at 0% 100%, #4FB3FF 0%, rgba(79,179,255,0) 55%), #2A2F6B; box-shadow: var(--shadow) }
 .wrapcard > span:nth-child(2) { display: grid; flex: 1 } .wrapcard b { font: 800 22px/1.1 var(--display); letter-spacing: .3px } .wrapcard em { font-style: normal; font-size: 13.5px; opacity: .85 }
@@ -1107,7 +1120,7 @@ sommeil: Somme</pre></li>
     </details>
   </section>
 
-  <section class="card">
+  <section class="card recup">
     <div class="ch"><h2>Récupération</h2></div>
     <div class="grid3 gone">
       <label class="f"><span class="lab">Sommeil</span><span class="inp"><input type="text" inputmode="text" id="sleep" placeholder="7h30" autocomplete="off" autocapitalize="off" spellcheck="false"></span></label>
@@ -1126,8 +1139,10 @@ sommeil: Somme</pre></li>
     <button class="btn" id="guidebtn" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h3.2l1.6-2.5h6.4l1.6 2.5H20v10H4z"/><circle cx="12" cy="13.2" r="3.3"/></svg>Photo guidée : face, profil, dos</button>
     <label class="linkbtn" id="addphoto-wrap"><input type="file" id="addphoto" class="vh" accept="image/*" multiple><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h3.2l1.6-2.5h6.4l1.6 2.5H20v10H4z"/><circle cx="12" cy="13.2" r="3.3"/></svg>Ajouter des photos</label>
     <p class="hint" id="photomsg" hidden></p>
+    <details class="howto" id="wdet"><summary>Poids (quand tu auras une balance)</summary>
     <label class="f"><span class="lab">Poids du matin, à jeun</span><span class="inp"><input type="text" inputmode="decimal" id="weight" placeholder="84,5" autocomplete="off"><i>kg</i></span></label>
     <p class="hint" id="weighthint"></p>
+    </details>
     <label class="f"><span class="lab">Cran de ceinture / ressenti pantalon</span><input type="text" id="belt" placeholder="ex. 4e cran, pantalon plus large" autocomplete="off"></label>
   </section>
 
@@ -1156,21 +1171,21 @@ sommeil: Somme</pre></li>
   <section class="card" id="swcard">
     <div class="ch"><h2>Points forts et faibles</h2></div>
     <div class="stack" id="swbody"></div>
-    <p class="hint" id="swnote" hidden></p>
+    <details class="howto"><summary>Comment c'est calculé</summary><p class="hint" id="swnote" hidden></p></details>
   </section>
 
-  <section class="card" id="mcard"></section>
 
   <section class="card">
     <div class="ch"><h2>Tous les muscles</h2><span class="aside">séries de travail</span></div>
-    <div class="tablewrap"><table class="hist mtable"><thead><tr><th>Muscle</th><th class="num">7 j</th><th class="num">Repère</th><th>État</th></tr></thead><tbody id="mrows"></tbody></table></div>
-    <p class="hint">État : ✓ dans le repère · ▼ en dessous · ▲ au-dessus. Une série compte pour moitié quand le muscle ne fait qu'aider (les biceps au tirage, les triceps au développé). L'échauffement ne compte pas.</p>
+    <div class="tablewrap"><table class="hist mtable"><thead><tr><th>Muscle</th><th class="num">7 j</th><th class="num">Repère</th><th class="num">Force</th><th>État</th></tr></thead><tbody id="mrows"></tbody></table></div>
+    <p class="hint">7 j : séries sur 7 jours. Force : ton classement (top %). État : ✓ dans le repère · ▼ en dessous · ▲ au-dessus. Touche une ligne pour la fiche.</p>
   </section>
 </main>
 
 <main class="wrap view" id="view-hist" role="tabpanel" aria-labelledby="tab-hist" hidden>
-  <button class="wrapcard" id="wrapcard-h" type="button" hidden><span class="wcico" aria-hidden="true">✦</span><span><b class="wct"></b><em>Revoir ton récap</em></span><span class="wcgo" aria-hidden="true">›</span></button>
-  <section class="card" id="goalcard">
+  <div class="subnav" id="histsub" role="tablist" aria-label="Sections de Suivi"><button type="button" role="tab" data-s="resume">Résumé</button><button type="button" role="tab" data-s="force">Force</button><button type="button" role="tab" data-s="photos">Photos</button><button type="button" role="tab" data-s="hist">Historique</button></div>
+  <button class="wrapcard" data-sub="resume" id="wrapcard-h" type="button" hidden><span class="wcico" aria-hidden="true">✦</span><span><b class="wct"></b><em>Revoir ton récap</em></span><span class="wcgo" aria-hidden="true">›</span></button>
+  <section class="card" id="goalcard" data-sub="resume">
     <div class="ch"><h2 id="goaltitle">Objectif de la phase</h2><span class="aside" id="goalaside"></span></div>
     <div id="goalbody"></div>
     <details class="howto" id="goaledit"><summary id="goaleditsum">Régler l'objectif</summary>
@@ -1191,7 +1206,7 @@ sommeil: Somme</pre></li>
     </details>
   </section>
 
-  <section class="card coach">
+  <section class="card coach" data-sub="resume">
     <div class="ch"><h2>Bilan du lundi</h2><span class="aside" id="bilanwhen"></span></div>
     <div id="bilan" class="analysis"></div>
     <div id="bilanprev" class="prevlist" hidden></div>
@@ -1199,18 +1214,18 @@ sommeil: Somme</pre></li>
 
   <div class="kpis" id="kpis"></div>
 
-  <section class="card">
+  <section class="card" data-sub="resume">
     <div class="ch"><h2>Déficit semaine par semaine</h2></div>
     <div class="wkhead" id="wkhead" hidden></div>
     <div class="chart" id="chart"><p class="empty">Le graphique se remplit dès que tu notes les kcal mangées et la dépense de ta montre.</p></div>
   </section>
 
-  <section class="card" id="weightcard">
+  <section class="card" id="weightcard" data-sub="resume">
     <div class="ch"><h2>Pesée</h2><span class="aside" id="weightaside"></span></div>
     <div class="chart" id="wchart"></div>
   </section>
 
-  <section class="card" id="trophycard">
+  <section class="card" id="trophycard" data-sub="force">
     <div class="ch"><h2>Salle des trophées</h2><span class="aside">gros exercices</span></div>
     <p class="empty" id="trophyempty">Tes records apparaissent dès que tu notes une séance avec un gros exercice (développé couché, militaire, tractions, hack squat, presse…).</p>
     <div id="trophybody" hidden>
@@ -1221,7 +1236,7 @@ sommeil: Somme</pre></li>
     </div>
   </section>
 
-  <section class="card">
+  <section class="card" data-sub="force">
     <div class="ch"><h2>Progression</h2><span class="aside">meilleure série</span></div>
     <p class="empty" id="progempty">La courbe apparaît dès ta première séance notée avec des charges.</p>
     <div class="stack" id="progwrap" hidden>
@@ -1232,11 +1247,12 @@ sommeil: Somme</pre></li>
       <p class="hint" id="proghint">Chaque point = ta meilleure série de la séance. Sa hauteur combine charge et reps : une ligne plate veut dire force maintenue.</p>
       <div id="progalert" class="banner" hidden></div>
       <div class="tablewrap" id="progtable"><table class="hist"><thead><tr><th>Exercice</th><th>Début</th><th>Dernière</th><th>Évol.</th></tr></thead><tbody id="progrows"></tbody></table></div>
+      <button class="linkish2" id="progmore" type="button" hidden></button>
       <p class="hint" id="progonce" hidden></p>
     </div>
   </section>
 
-  <section class="card">
+  <section class="card" data-sub="photos">
     <div class="ch"><h2>Comparer les photos</h2></div>
     <div class="grid2" id="cmpsel" hidden>
       <label class="f"><span class="lab">Avant</span><select id="cmpA"></select></label>
@@ -1245,13 +1261,13 @@ sommeil: Somme</pre></li>
     <div id="cmp"><p class="empty">Ajoute tes photos du lundi dans l'onglet Journée : tu pourras les comparer ici.</p></div>
   </section>
 
-  <section class="card">
+  <section class="card" data-sub="hist">
     <div class="ch"><h2>Journées</h2><span class="aside">touche une ligne pour l'ouvrir</span></div>
     <div class="tablewrap"><table class="hist"><thead><tr><th>Jour</th><th>Kcal</th><th>Prot</th><th>Lip</th><th>Déficit</th><th>Séance</th></tr></thead><tbody id="rows"><tr><td colspan="6" class="empty">Aucune journée enregistrée pour l'instant. Commence par l'onglet Journée.</td></tr></tbody></table></div>
     <button class="btn ghost" id="histmore" type="button" aria-controls="rows" hidden></button>
   </section>
 
-  <section class="card synccard" id="synccard-a">
+  <section class="card synccard" id="synccard-a" data-sub="hist">
     <div class="ch"><h2>Appli hors ligne</h2><span class="aside">sur l'écran d'accueil</span></div>
     <p class="hint">Atlas vit maintenant sur ton écran d'accueil : <a href="https://toshka-1.github.io/Atlas/" target="_blank" rel="noopener">toshka-1.github.io/Atlas</a>. Elle garde tout sans réseau et sauvegarde toute seule en ligne. Cette page ne sert plus qu'en secours.</p>
     <textarea id="syncin-a" rows="2" placeholder="Appui long ici, puis Coller" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Coller le texte copié dans l'appli hors ligne"></textarea>
@@ -1261,7 +1277,7 @@ sommeil: Somme</pre></li>
     <p class="hint" id="syncmsg-a" role="status" hidden></p>
   </section>
 
-  <section class="card">
+  <section class="card" data-sub="hist">
     <div class="ch"><h2>Exporter</h2><span class="aside">fichiers CSV, s'ouvrent dans Excel</span></div>
     <div class="grid2">
       <button class="btn ghost" id="export" type="button">Journées</button>
@@ -1299,6 +1315,12 @@ sommeil: Somme</pre></li>
   <div class="wrstage" id="wrstage" aria-live="polite"></div>
   <button class="wrnav l" id="wrprev" type="button" aria-label="Écran précédent"></button>
   <button class="wrnav r" id="wrnext" type="button" aria-label="Écran suivant"></button>
+</div>
+<div class="sheet" id="msheet" hidden>
+  <div class="sheetbox msheetbox" role="dialog" aria-modal="true" aria-label="Fiche du muscle">
+    <button class="icon mclose" id="mclose" type="button" aria-label="Fermer la fiche"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
+    <section class="card" id="mcard"></section>
+  </div>
 </div>
 <div class="sheet" id="phsheet" hidden>
   <div class="sheetbox" role="dialog" aria-modal="true" aria-labelledby="phtitle">
@@ -2933,7 +2955,7 @@ sommeil: Somme</pre></li>
   // hors ligne n'écrase jamais une saisie plus récente du même champ faite ailleurs.
   const OUTBOX_KEY = "carnet-outbox", CACHE_KEY = "carnet-cache", MARK_KEY = "carnet-mark", HIDE_KEY = "carnet-hide", META = ["date", "updatedAt", "ft"];
   const FATAL = ["invalid_argument", "quota_exceeded", "revoked", "not_granted", "capability_disabled", "capability_removed", "transform_error"];
-  const SEND_WAIT = (typeof window.__sendWait === "number" && window.__sendWait) || 20000, APP_V = "v32";
+  const SEND_WAIT = (typeof window.__sendWait === "number" && window.__sendWait) || 20000, APP_V = "v33";
   let outbox = {}, srv = {}, sending = {}, serverSeen = false, bootSlow = false, failures = 0, blocked = null, lastOk = null, cacheAt = null, pumpT = null, cacheT = null;
   let late = {}, gone = {}, lsOK = true, fragile = false, staged = false, bootInfo = null, diagSent = false;
   const sstore = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); return true; } catch (e) { return false; } } };
@@ -3140,7 +3162,7 @@ sommeil: Somme</pre></li>
     const sum = since.reduce((a, x) => a + x.v, 0);
     $("hh-kcal").textContent = since.length ? (sum < 0 ? "−" : "") + fmtN(Math.abs(sum)) : "—";
     $("hh-sub").textContent = since.length
-      ? "Environ " + fmtN(Math.max(0, sum) / KCAL_PER_KG_FAT, 1) + " kg de gras sur " + since.length + " " + plural(since.length, "jour renseigné", "jours renseignés") + ", d'après la montre. C'est une tendance : la montre surestime souvent." + (since.some((x) => x.est) ? " Les jours marqués * ont une dépense estimée." : "")
+      ? "Environ " + fmtN(Math.max(0, sum) / KCAL_PER_KG_FAT, 1) + " kg de gras sur " + since.length + " " + plural(since.length, "jour renseigné", "jours renseignés") + ", d'après la montre." + (since.some((x) => x.est) ? " Les jours marqués * ont une dépense estimée." : "")
       : "Il se calcule dès que tu notes les kcal mangées et la dépense de ta montre.";
     if (!keys.length) return;
     const tb = $("rows"); tb.innerHTML = "";
@@ -3336,6 +3358,7 @@ sommeil: Somme</pre></li>
     });
     return map;
   }
+  let progAll = false;
   function renderProgress() {
     const map = exHistory(), list = [...map.entries()];
     $("progwrap").hidden = !list.length; $("progempty").hidden = !!list.length;
@@ -3352,9 +3375,11 @@ sommeil: Somme</pre></li>
     $("progtable").hidden = !multi.length;
     $("progonce").textContent = !multi.length ? "L'évolution s'affiche dès qu'un exercice a 2 séances notées." : "Charges en " + mainU + (multi.some(([, h]) => h.unit !== mainU) ? " sauf mention." : ".") + (once ? " " + plural(once, "1 exercice n'a", once + " exercices n'ont") + " qu'une séance pour l'instant : " + plural(once, "il apparaîtra", "ils apparaîtront") + " ici après la prochaine." : "");
     $("progonce").hidden = !$("progonce").textContent;
+    let nStable = 0;
     multi.sort((a, b) => b[1].pts[b[1].pts.length - 1].k.localeCompare(a[1].pts[a[1].pts.length - 1].k) || a[1].name.localeCompare(b[1].name, "fr")).forEach(([key, h]) => {
       const p = h.pts, f = p[0], l = p[p.length - 1], d = Math.round(((l.e - f.e) / f.e) * 1000) / 10;
       const dr = dropping(p.slice(-3).map((x) => x.e).reverse()); if (dr) drops.push(h.name);
+      if (!progAll && !dr && Math.abs(d) < TOL && key !== progSel) { nStable++; return; }
       const tr = document.createElement("tr"); tr.tabIndex = 0;
       tr.onclick = () => { progSel = key; store.set("carnet-progex", key); renderProgress(); $("progchart").scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" }); };
       tr.onkeydown = (e) => { if (e.key === "Enter") tr.onclick(); };
@@ -3365,6 +3390,8 @@ sommeil: Somme</pre></li>
       tr.appendChild(el("td", dr ? "down" : t.cls, dr ? "−" + fmtN(Math.abs(d), 1) + " % ▼▼" : Math.abs(d) < TOL ? "= stable" : t.txt.replace(/^[▲▼] /, "")));
       tb.appendChild(tr);
     });
+    const pm = $("progmore"); pm.hidden = !nStable && !progAll;
+    pm.textContent = progAll ? "Masquer les exercices stables" : "Voir aussi les " + nStable + " " + plural(nStable, "exercice stable", "exercices stables");
     $("progalert").hidden = !drops.length;
     $("progalert").textContent = drops.length ? "En baisse sur 2 séances de suite : " + drops.join(", ") + ". D'après ton plan, c'est le signal pour remonter de 200 kcal (et vérifier sommeil et fatigue)." : "";
   }
@@ -3694,6 +3721,25 @@ sommeil: Somme</pre></li>
   setTimeout(wrapCheck, 1200); setInterval(wrapCheck, 30000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(wrapCheck, 800); });
 
+
+  // ---------- Suivi en sous-onglets (demandé le 3 déc : trop d'infos d'un coup) ----------
+  const HSUB = "atlas-hist-sub"; let histSub = "resume";
+  try { const v = store.get(HSUB); if (["resume", "force", "photos", "hist"].includes(v)) histSub = v; } catch (e) {}
+  function paintHistSub() {
+    $("view-hist").dataset.sub = histSub;
+    document.querySelectorAll("#histsub button").forEach((b) => { const on = b.dataset.s === histSub; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; });
+  }
+  document.querySelectorAll("#histsub button").forEach((b) => {
+    b.onclick = () => {
+      histSub = b.dataset.s; try { store.set(HSUB, histSub); } catch (e) {}
+      paintHistSub();
+      const nav = $("histsub"), top = nav.getBoundingClientRect().top + window.scrollY - 8;
+      if (window.scrollY > top) window.scrollTo({ top, behavior: "auto" });
+    };
+    b.onkeydown = (e) => { if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return; const bs = [...document.querySelectorAll("#histsub button")], i = bs.indexOf(b), n = bs[(i + (e.key === "ArrowRight" ? 1 : bs.length - 1)) % bs.length]; n.click(); n.focus(); };
+  });
+  paintHistSub();
+
   // ---------- salle des trophées ----------
   // Seulement les gros exercices, ceux où connaître son record sert à se comparer (demande du 19 nov).
   // Record = meilleure série de travail en 1RM estimé (Epley, 15 reps au plus), par exercice et par machine.
@@ -3743,7 +3789,7 @@ sommeil: Somme</pre></li>
     const nMed = rows.filter((r) => r.lvl >= 1).length;
     $("trophyn").textContent = String(rows.length);
     $("trophysub").textContent = plural(rows.length, "record sur les gros exercices", "records sur les gros exercices") + (nCut ? " · " + nCut + " " + plural(nCut, "battu", "battus") + " depuis le " + fmtDM(SECHE_START) : "");
-    const shown = trophyAll ? rows : rows.slice(0, 8);
+    const shown = trophyAll ? rows : rows.slice(0, 5);
     shown.forEach((r) => {
       const row = el("div", "trophy"), mid = el("div"), b = r.best, name = r.L.nm + (r.machine ? " · " + r.machine : "");
       const med = el("span", "medal" + (r.lvl >= 1 ? "" : " nomedal"), r.lvl >= 1 ? MEDAL[r.lvl] : "🏋️");
@@ -3758,11 +3804,12 @@ sommeil: Somme</pre></li>
       row.setAttribute("aria-label", name + " : record " + lift + " le " + fmtLong(b.k) + ", 1RM estimé " + Math.round(b.e) + " kg" + (r.lvl >= 0 ? ", niveau " + LEVELS[r.lvl] : ""));
       box.appendChild(row);
     });
-    const more = $("trophymore"); more.hidden = rows.length <= 8;
+    const more = $("trophymore"); more.hidden = rows.length <= 5;
     more.textContent = trophyAll ? "Voir moins" : "Voir les " + rows.length + " records";
     $("trophylegend").hidden = !nMed;
   }
   $("trophymore").onclick = () => { trophyAll = !trophyAll; renderTrophies(); };
+  $("progmore").onclick = () => { progAll = !progAll; renderProgress(); };
 
   // ---------- appli hors ligne (copie sur l'écran d'accueil) <-> Atlas, par copier-coller ----------
   // Dans claude.ai, l'iPhone vide la mémoire de l'appli à chaque ouverture : la copie hors ligne garde tout sur le téléphone.
@@ -4238,6 +4285,12 @@ sommeil: Somme</pre></li>
     $("stage3d").setAttribute("aria-label", "Silhouette vue " + (faceSide === "f" ? "de face" : "de dos") + ". Touche un muscle pour voir sa fiche, glisse pour la tourner.");
   }
   function setFace(f, animate) { if (f === faceSide) return; ry += f === "b" ? 180 : -180; faceSide = f; applySpin(animate); }
+  let msBack = null;
+  function openMSheet() { const sh = $("msheet"); if (!sh.hidden) return; msBack = document.activeElement; sh.hidden = false; document.body.classList.add("noscroll"); sh.querySelector(".sheetbox").scrollTop = 0; $("mclose").focus(); }
+  function closeMSheet() { const sh = $("msheet"); if (sh.hidden) return; sh.hidden = true; document.body.classList.remove("noscroll"); if (msBack && msBack.focus) try { msBack.focus(); } catch (e) {} }
+  $("mclose").onclick = closeMSheet;
+  $("msheet").addEventListener("click", (e) => { if (e.target === $("msheet")) closeMSheet(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("msheet").hidden) { e.preventDefault(); closeMSheet(); } });
   function selectMuscle(id, fromList) {
     mSel = id; store.set("carnet-muscle", id);
     const f = MBY[id].face; if (f !== "*" && f !== faceSide) setFace(f, true);
@@ -4285,7 +4338,7 @@ sommeil: Somme</pre></li>
     if (b) row(bandName(), bandTxt(b) + " séries");
     row("Dernière fois", lh ? fmtShort(lh.k) + " · " + agoTxt(lh.k) : "pas encore notée");
     const go = el("button", "linkish", "Voir la fiche"); go.type = "button";
-    go.onclick = () => $("mcard").scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
+    go.onclick = () => openMSheet();
     q.appendChild(go);
   }
   function paintQuickLvl(q) {
@@ -4298,7 +4351,7 @@ sommeil: Somme</pre></li>
     if (x.perf) row("Repère", x.perf.nm);
     row("Photo" + (SW.ev && SW.ev.date ? " du " + fmtDM(SW.ev.date) : ""), x.photo ? PHOTO_TXT[x.photo.v] : "pas jugé");
     const go = el("button", "linkish", "Voir la fiche"); go.type = "button";
-    go.onclick = () => $("mcard").scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
+    go.onclick = () => openMSheet();
     q.appendChild(go);
   }
   function exRow(g) {
@@ -4407,8 +4460,9 @@ sommeil: Somme</pre></li>
       const c0 = el("td", "wrap"), sw = el("span", "sw"); sw.style.background = heatVar(v); c0.append(sw, document.createTextNode(m.name)); tr.appendChild(c0);
       tr.appendChild(el("td", "num", String(v)));
       tr.appendChild(el("td", "num", b ? bandTxt(b) : "—"));
+      const xs = SW && SW.by && SW.by[m.id]; tr.appendChild(el("td", "num", xs && xs.perf ? topTxt(xs.perf.pct).replace(/^Top /, "") : "—"));
       tr.appendChild(el("td", "st " + st.c, st.g || "—"));
-      tr.onclick = () => selectMuscle(m.id, true); tr.onkeydown = (e) => { if (e.key === "Enter") tr.onclick(); };
+      tr.onclick = () => { selectMuscle(m.id); openMSheet(); }; tr.onkeydown = (e) => { if (e.key === "Enter") tr.onclick(); };
       tb.appendChild(tr);
     });
   }
@@ -4539,32 +4593,13 @@ sommeil: Somme</pre></li>
         const b = el("button", "swrow"); b.type = "button";
         b.append(el("b", null, m.name), el("em", null, swWhy(by[m.id])), statChip(st));
         b.setAttribute("aria-label", m.name + ", " + st.t.toLowerCase() + ". " + swWhy(by[m.id]) + ". Ouvrir sa fiche");
-        b.onclick = () => { selectMuscle(m.id); $("mcard").scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" }); };
+        b.onclick = () => { selectMuscle(m.id); openMSheet(); };
         wrap.appendChild(b);
       });
       box.appendChild(wrap);
     };
     group("Points forts", MUSCLES.filter((m) => by[m.id].tag === "fort"), { t: "Point fort", c: "good", g: "▲" });
     group("À travailler", MUSCLES.filter((m) => by[m.id].tag === "faible"), { t: "À travailler", c: "warn", g: "▼" });
-    const rows = MUSCLES.filter((m) => by[m.id].score != null);
-    if (rows.length) {
-      box.appendChild(el("div", "msub", "Muscle par muscle"));
-      const tw = el("div", "tablewrap"), tb = el("table", "hist mtable"), th = el("thead"), hr = el("tr"), body = el("tbody");
-      [["Muscle", ""], ["Force", "num"], ["Photo", ""], ["État", ""]].forEach(([t, c]) => hr.appendChild(el("th", c, t)));
-      th.appendChild(hr); tb.append(th, body); tw.appendChild(tb);
-      rows.forEach((m) => {
-        const x = by[m.id], tr = document.createElement("tr"); tr.tabIndex = 0; if (m.id === mSel) tr.className = "cursel";
-        const c0 = el("td", "wrap"), sw = el("span", "sw"); sw.style.background = lvlVar(x.score); c0.append(sw, document.createTextNode(m.name)); tr.appendChild(c0);
-        tr.appendChild(el("td", "num", x.perf ? topTxt(x.perf.pct) : "—"));
-        tr.appendChild(el("td", null, x.photo ? PHOTO_SHORT[x.photo.v] : "—"));
-        tr.appendChild(el("td", "st " + (x.tag === "fort" ? "good" : x.tag === "faible" ? "warn" : ""), x.tag === "fort" ? "▲" : x.tag === "faible" ? "▼" : "—"));
-        tr.setAttribute("aria-label", m.name + " : " + lvlAria(x) + ". Toucher pour voir sa fiche");
-        tr.onclick = () => { selectMuscle(m.id); $("mcard").scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" }); };
-        tr.onkeydown = (e) => { if (e.key === "Enter") tr.onclick(); };
-        body.appendChild(tr);
-      });
-      box.appendChild(tw);
-    }
     const bw = SW.bw, ev = SW.ev;
     note.textContent = "Force : ta meilleure série des 6 dernières semaines (1RM estimé), comparée aux hommes de " + (bw.est ? "~85 kg (poids estimé, sans balance)" : fmtN(bw.kg, 1) + " kg (ta moyenne de pesée)")
       + " qui notent leurs perfs sur StrengthLevel. « Top 18 % » : plus fort que 82 % d'entre eux. Sur machine, c'est un repère approximatif : chaque machine est différente. Développé couché compté avec la barre."
@@ -4674,7 +4709,7 @@ sommeil: Somme</pre></li>
   }
   function renderWeight() {
     const box = $("wchart"), t = todayKey(), all = Object.keys(days).filter((k) => k <= t && isNum(days[k].weight)).sort();
-    box.innerHTML = "";
+    box.innerHTML = ""; $("weightcard").hidden = !all.length;
     $("weightaside").textContent = all.length >= 3 ? "moyenne sur 7 jours" : "";
     if (all.length < 3) {
       box.appendChild(el("p", "empty", all.length ? all.length + " " + plural(all.length, "pesée notée", "pesées notées") + " : la courbe apparaît à partir de 3."
