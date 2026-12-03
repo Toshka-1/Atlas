@@ -315,6 +315,24 @@
 .gstat strong { font: 800 34px/1 var(--display) }
 .gstat span { font-size: 14px; color: var(--muted) }
 .gstat.good strong { color: var(--good) } .gstat.warn strong { color: var(--warn) }
+.gbench { margin-top: 4px; padding: 10px 12px 8px; border-radius: 14px; background: var(--sunk) }
+.gbhead { margin: 0 0 4px; font-size: 13px; font-weight: 600; color: var(--ink) }
+.gbsvg { display: block; width: 100%; height: auto; touch-action: pan-y; cursor: crosshair; overflow: visible }
+.gbline { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round }
+.gbdot { fill: var(--accent); stroke: var(--sunk); stroke-width: 2 } .gbdot.low { fill: var(--warn) }
+.gbcur { fill: none; stroke: var(--ink); stroke-width: 1.5 }
+.gbref { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4 } .gbph { stroke: var(--line); stroke-width: 1.5 }
+.gbtx { font: 500 10px var(--body); fill: var(--muted) } .gbval { font: 700 11px var(--body); fill: var(--ink) }
+.gbcap { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); min-height: 1.3em }
+.summtot { display: flex; flex-wrap: wrap; gap: 6px }
+.summtot span { padding: 5px 10px; border-radius: 99px; background: var(--sunk); font-size: 13px; font-weight: 600; color: var(--ink) }
+.summlist { list-style: none; margin: 0; padding: 0; display: grid }
+.summlist li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line) }
+.summlist li:first-child { border-top: 0 }
+.summlist li div { display: grid; min-width: 0 } .summlist li b { font-size: 14px; font-weight: 600; overflow-wrap: anywhere } .summlist li div span { font-size: 12.5px; color: var(--muted) }
+.summv { flex: none; font-size: 13px; font-weight: 700; padding: 3px 8px; border-radius: 8px; background: var(--sunk); color: var(--muted) }
+.summv.up, .summv.keep { color: var(--good); background: var(--good-soft) } .summv.down { color: var(--warn); background: var(--warn-soft) }
+.summmsg { margin: 0; padding: 9px 12px; border-radius: 12px; background: var(--good-soft); font-size: 14px; color: var(--ink) } .summmsg.warn { background: var(--warn-soft) }
 .gobjs { display: grid; gap: 8px; margin: 12px 0 4px; padding: 0; list-style: none }
 .gobjs li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px; align-items: start; font-size: 14px; line-height: 1.4 }
 .gobjs li > span:first-child { font-size: 17px; line-height: 1.2; text-align: center }
@@ -923,6 +941,11 @@ details.howto .exideas { margin-top: 6px }
     <div class="ch"><h2>Cardio</h2><span class="aside">fin de séance ou à part</span></div>
     <div id="cardiolist"></div>
     <button class="linkbtn" id="addcardio" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg>Ajouter du cardio</button>
+  </section>
+
+  <section class="card" id="summcard" hidden>
+    <div class="ch"><h2>Résumé de la séance</h2><span class="aside" id="summaside"></span></div>
+    <div id="summbody"></div>
   </section>
 
   <section class="card" id="perfcard" hidden>
@@ -1552,7 +1575,48 @@ sommeil: Somme</pre></li>
     $("phase").textContent = phaseLabel(cur); $("phase").setAttribute("aria-label", "Phase : " + phaseLabel(cur) + ". Changer de phase ou de cibles");
   }
   function statTiles(arr) { [["hs-sets", "hs-sets-l"], ["hs-ton", "hs-ton-l"], ["hs-rec", "hs-rec-l"]].forEach(([v, l], i) => { $(v).textContent = arr[i][0]; $(l).textContent = arr[i][1]; }); }
+  // Résumé de fin de séance (demandé le 3 déc) : par exercice, monté / tenu / en baisse par rapport à la dernière fois.
+  function paintSummary() {
+    const card = $("summcard"), box = $("summbody"), s = state.session;
+    const w = ROT.includes(s) && Array.isArray(state.workout) ? state.workout : [];
+    const done = w.filter((ex) => (ex.sets || []).some(work));
+    card.hidden = !done.length; box.innerHTML = ""; if (!done.length) return;
+    const lk = lastSessionKey(s, cur);
+    $("summaside").textContent = lk ? "vs " + s + " du " + fmtDM(lk) : "première " + s;
+    const st = workoutStats(), cnt = { up: [], keep: [], down: [], first: [] };
+    const ul = el("ul", "summlist");
+    done.forEach((ex) => {
+      const b = bestOf(ex), unit = ex.unit || "kg";
+      let prev = null;
+      if (b && b.weighted) { const bs = bestsBefore(ex.name, cur, s, ex.machine, unit); prev = bs.length ? bs[0] : null; }
+      else { const l = lastFor(ex.name, cur, s, ex.machine, unit); if (l) { const pb = bestOf(l.ex); if (pb && !pb.weighted) prev = pb.e; } }
+      let cls = "first", txt = "1re fois";
+      if (b && prev) { const dd = ((b.e - prev) / prev) * 100; if (Math.abs(dd) < TOL || (!b.weighted && Math.abs(b.e - prev) <= Math.max(1, prev * 0.1))) { cls = "keep"; txt = "✓ tenu"; } else if (dd > 0) { cls = "up"; txt = "▲ +" + fmtN(dd, 1) + " %"; } else { cls = "down"; txt = "▼ −" + fmtN(-dd, 1) + " %"; } }
+      cnt[cls].push(ex.name);
+      const li = el("li"), nm = el("div");
+      nm.append(el("b", null, exLabel(ex)), el("span", null, b ? (b.weighted ? "meilleure " + setLabel(b.st) + (isPl(unit) ? " plaques" : " " + unit) : b.st.r + " reps") : ""));
+      li.append(nm, el("span", "summv " + cls, (isRecord(ex) ? "🏆 " : "") + txt));
+      ul.appendChild(li);
+    });
+    const tot = el("div", "summtot");
+    const lw = lk ? days[lk].workout.reduce((a, ex) => a + volKg(ex), 0) : 0, dv = lw && st.kg ? Math.round(((st.kg - lw) / lw) * 100) : null;
+    tot.append(el("span", null, st.sets + " " + plural(st.sets, "série", "séries")), el("span", null, fmtN(st.kg / 1000, 1) + " t" + (dv != null ? " (" + (dv >= 0 ? "+" : "−") + Math.abs(dv) + " %)" : "")));
+    if (isNum(state.duration)) tot.appendChild(el("span", null, state.duration + " min"));
+    if (st.rec) tot.appendChild(el("span", null, "🏆 " + st.rec + " " + plural(st.rec, "record", "records")));
+    const parts = [];
+    if (cnt.up.length) parts.push(cnt.up.length + " " + plural(cnt.up.length, "monté", "montés"));
+    if (cnt.keep.length) parts.push(cnt.keep.length + " " + plural(cnt.keep.length, "tenu", "tenus"));
+    if (cnt.down.length) parts.push(cnt.down.length + " en baisse");
+    box.append(tot, ul);
+    const left = w.filter((ex) => ex.name && !(ex.sets || []).some(work)).map((ex) => ex.name);
+    let msg = parts.length ? parts.join(", ") + ". " : "";
+    if (cnt.down.length) msg += "À surveiller : " + cnt.down.join(", ") + ". Une baisse isolée arrive (sommeil, faim) ; si ça recule encore la prochaine fois, Suivi te le signale.";
+    else if (cnt.up.length + cnt.keep.length) msg += inCut(cur) ? "Rien en baisse : c'est exactement l'objectif en sèche." : "Rien en baisse, bonne séance.";
+    if (left.length) msg += " Pas encore noté : " + left.join(", ") + ".";
+    if (msg.trim()) box.appendChild(el("p", "summmsg" + (cnt.down.length ? " warn" : ""), msg.trim()));
+  }
   function paintSeanceHero() {
+    paintSummary();
     const s = state.session, strength = ROT.includes(s), nm = $("hsname");
     nm.textContent = s || "Séance à choisir"; nm.classList.toggle("none", !s);
     let sub;
@@ -2442,7 +2506,7 @@ sommeil: Somme</pre></li>
     if (adv) { adv.textContent = tip; adv.hidden = !tip; }
     if (b) stat.appendChild(el("span", null, b.weighted ? "Meilleure " + setLabel(b.st) : "Max " + b.st.r + " reps"));
     if (isRecord(ex)) stat.appendChild(el("span", "badge", "Record"));
-    if (!quiet) paintSeanceHero();
+    if (!quiet) paintSeanceHero(); else paintSummary();
   }
   function fillDatalist() {
     const names = new Set();
@@ -2828,7 +2892,7 @@ sommeil: Somme</pre></li>
   // hors ligne n'écrase jamais une saisie plus récente du même champ faite ailleurs.
   const OUTBOX_KEY = "carnet-outbox", CACHE_KEY = "carnet-cache", MARK_KEY = "carnet-mark", HIDE_KEY = "carnet-hide", META = ["date", "updatedAt", "ft"];
   const FATAL = ["invalid_argument", "quota_exceeded", "revoked", "not_granted", "capability_disabled", "capability_removed", "transform_error"];
-  const SEND_WAIT = (typeof window.__sendWait === "number" && window.__sendWait) || 20000, APP_V = "v30";
+  const SEND_WAIT = (typeof window.__sendWait === "number" && window.__sendWait) || 20000, APP_V = "v31";
   let outbox = {}, srv = {}, sending = {}, serverSeen = false, bootSlow = false, failures = 0, blocked = null, lastOk = null, cacheAt = null, pumpT = null, cacheT = null;
   let late = {}, gone = {}, lsOK = true, fragile = false, staged = false, bootInfo = null, diagSent = false;
   const sstore = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); return true; } catch (e) { return false; } } };
@@ -3286,6 +3350,42 @@ sommeil: Somme</pre></li>
     }));
     return b;
   }
+  function benchSeries(from, to) { // meilleure série du jour (1RM estimé, kg barre comprise), une valeur par séance
+    const out = [];
+    Object.keys(days).filter((k) => k >= from && k <= to).sort().forEach((k) => {
+      const b = benchBest(k, k); if (b) out.push(b);
+    });
+    return out;
+  }
+  function benchChart(F, t, ref) {
+    const pts = benchSeries(shift(F, -42), t); if (pts.length < 2) return null;
+    const wrap = el("div", "gbench"), W = 320, H = 96, L = 6, R = 40, T = 10, B = 18;
+    wrap.appendChild(el("p", "gbhead", "Développé couché · max estimé par séance"));
+    const t0 = parseKey(pts[0].k), t1 = parseKey(t), span = Math.max(1, t1 - t0);
+    const lo95 = ref ? ref.e * 0.95 : null;
+    let ymin = Math.min(...pts.map((p) => p.e), lo95 || Infinity), ymax = Math.max(...pts.map((p) => p.e), ref ? ref.e : 0);
+    const pad = Math.max(2, (ymax - ymin) * 0.15); ymin -= pad; ymax += pad;
+    const X = (k) => L + ((parseKey(k) - t0) / span) * (W - L - R), Y = (v) => T + (1 - (v - ymin) / (ymax - ymin)) * (H - T - B);
+    const ns = "http://www.w3.org/2000/svg", mk = (n, a) => { const e = document.createElementNS(ns, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
+    const svg = mk("svg", { viewBox: "0 0 " + W + " " + H, class: "gbsvg", role: "img" });
+    svg.setAttribute("aria-label", "Développé couché, " + pts.length + " séances, dernière ≈ " + Math.round(pts[pts.length - 1].e) + " kg" + (ref ? ", avant la phase ≈ " + Math.round(ref.e) + " kg" : ""));
+    if (F > pts[0].k) { const x = X(F); svg.appendChild(mk("line", { x1: x, x2: x, y1: T - 4, y2: H - B, class: "gbph" })); const tx = mk("text", { x: x + 3, y: H - 5, class: "gbtx" }); tx.textContent = "début sèche"; svg.appendChild(tx); }
+    if (ref) {
+      const y = Y(lo95); svg.appendChild(mk("line", { x1: L, x2: W - R, y1: y, y2: y, class: "gbref" }));
+      const tx = mk("text", { x: W - R + 4, y: y + 4, class: "gbtx" }); tx.textContent = "−5 %"; svg.appendChild(tx);
+    }
+    svg.appendChild(mk("polyline", { points: pts.map((p) => X(p.k).toFixed(1) + "," + Y(p.e).toFixed(1)).join(" "), class: "gbline" }));
+    pts.forEach((p) => svg.appendChild(mk("circle", { cx: X(p.k).toFixed(1), cy: Y(p.e).toFixed(1), r: 3.5, class: "gbdot" + (lo95 && p.k >= F && p.e < lo95 ? " low" : "") })));
+    const last = pts[pts.length - 1], lt = mk("text", { x: X(last.k) + 6, y: Y(last.e) + 4, class: "gbval" }); lt.textContent = Math.round(last.e) + " kg"; svg.appendChild(lt);
+    const cur0 = mk("circle", { r: 6, class: "gbcur" }); cur0.style.display = "none"; svg.appendChild(cur0);
+    const cap = el("p", "gbcap");
+    const say = (p) => { cap.textContent = fmtDM(p.k) + " : " + show(p.st.w) + "×" + p.st.r + " " + p.u + " · ≈ " + Math.round(p.e) + " kg max" + (ref ? " (" + (p.e >= ref.e ? "+" : "−") + fmtN(Math.abs(((p.e - ref.e) / ref.e) * 100), 1) + " % vs avant la phase)" : ""); cur0.setAttribute("cx", X(p.k)); cur0.setAttribute("cy", Y(p.e)); cur0.style.display = ""; };
+    const near = (e) => { const r = svg.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * W; let best = pts[0]; pts.forEach((p) => { if (Math.abs(X(p.k) - x) < Math.abs(X(best.k) - x)) best = p; }); say(best); };
+    svg.addEventListener("pointerdown", near); svg.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" || e.buttons) near(e); });
+    say(last);
+    wrap.append(svg, cap);
+    return wrap;
+  }
   function goalStats(g, at) {
     const t = at || todayKey(), F = phaseFrom(t) || SECHE_START, E = g.end, last = t < E ? t : E;
     const total = Math.max(1, daysBetween(F, E) + 1), elapsed = Math.max(0, Math.min(total, daysBetween(F, t) + 1));
@@ -3352,7 +3452,7 @@ sommeil: Somme</pre></li>
     // objectifs un par un
     const ul = el("ul", "gobjs");
     const li = (ok, txt, sub) => { const x = el("li"); x.append(el("span", null, ok === true ? "✅" : ok === false ? "⚠️" : "⏳"), el("div")); x.lastChild.append(document.createTextNode(txt)); if (sub) x.lastChild.appendChild(el("em", null, sub)); ul.appendChild(x); };
-    if (g.kg) li(st.kgMet ? true : null, "Gras : " + show(Math.round(st.lost * 10) / 10) + " / " + show(g.kg) + " kg", st.avg == null ? "Note tes kcal et ta dépense pour l'estimer." : st.kgMet ? "Atteint." : st.eta ? "À ce rythme (déficit moyen " + fmtN(Math.round(st.avg)) + " kcal, compté à 75 %) : atteint vers le " + fmtLong(st.eta) + (st.eta < g.end ? ", " + daysBetween(st.eta, g.end) + " j avant la fin prévue." : st.eta > g.end ? ", " + daysBetween(g.end, st.eta) + " j après la fin prévue." : ".") : "Déficit moyen trop faible pour une projection.");
+    if (g.kg) li(st.kgMet ? true : null, "Gras : " + show(Math.round(st.lost * 10) / 10) + " / " + show(g.kg) + " kg", st.avg == null ? "Note tes kcal et ta dépense pour l'estimer." : st.kgMet ? "Atteint." : st.eta ? "À ce rythme (déficit moyen " + fmtN(Math.round(st.avg)) + " kcal) : atteint vers le " + fmtLong(st.eta) + (st.eta < g.end ? ", " + daysBetween(st.eta, g.end) + " j avant la fin prévue." : st.eta > g.end ? ", " + daysBetween(g.end, st.eta) + " j après la fin prévue." : ".") : "Déficit moyen trop faible pour une projection.");
     if (g.bench) {
       const b = st.bench, fmtB = (x) => show(x.st.w) + "×" + x.st.r + " " + x.u + " (≈ " + Math.round(x.e) + " kg max)";
       li(b.ok, "Force au développé couché" + (b.ok ? " tenue" : b.ok === false ? " en baisse" : ""), b.ref && b.now ? "Avant la phase : " + fmtB(b.ref) + " · 4 dernières semaines : " + fmtB(b.now) : "Pas encore assez de séances notées pour comparer.");
@@ -3362,6 +3462,7 @@ sommeil: Somme</pre></li>
       li(a.ok ? true : null, "Abdos nets", g.absOk ? "Tu as jugé ton physique satisfaisant." : a.photo ? "Dernier avis photo (" + fmtDM(a.date) + ") : " + w[a.photo] + "." : "Jugé sur les photos du lundi.");
     }
     box.appendChild(ul);
+    if (g.bench) { const ch = benchChart(st.F, t, st.bench.ref); if (ch) box.appendChild(ch); }
     if (g0 && g.abs) {
       const sat = el("button", "linkish2", g.absOk ? "Annuler « physique satisfaisant »" : "Je suis satisfait de mon physique"); sat.type = "button";
       sat.onclick = () => { const ng = clone(g0); ng.absOk = !ng.absOk; saveGoal(ng); }; box.appendChild(sat);
