@@ -315,6 +315,38 @@
 .gstat strong { font: 800 34px/1 var(--display) }
 .gstat span { font-size: 14px; color: var(--muted) }
 .gstat.good strong { color: var(--good) } .gstat.warn strong { color: var(--warn) }
+.wrapcard { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; border: 0; border-radius: 20px; color: #fff; text-align: left; cursor: pointer; font: inherit;
+  background: radial-gradient(120% 140% at 100% 0%, #FF7A59 0%, rgba(255,122,89,0) 55%), radial-gradient(120% 140% at 0% 100%, #4FB3FF 0%, rgba(79,179,255,0) 55%), #2A2F6B; box-shadow: var(--shadow) }
+.wrapcard > span:nth-child(2) { display: grid; flex: 1 } .wrapcard b { font: 800 22px/1.1 var(--display); letter-spacing: .3px } .wrapcard em { font-style: normal; font-size: 13.5px; opacity: .85 }
+.wcico { font-size: 22px } .wcgo { font-size: 28px; opacity: .8 }
+body.wrapping { overflow: hidden }
+.wrapov { --wc: #7C8CFF; position: fixed; inset: 0; z-index: 80; color: #F4F6FB; background: radial-gradient(90% 60% at 85% 8%, color-mix(in srgb, var(--wc) 55%, transparent) 0%, transparent 70%), radial-gradient(80% 50% at 10% 100%, color-mix(in srgb, var(--wc) 25%, transparent) 0%, transparent 70%), #0C1020;
+  transition: background .5s; display: flex; flex-direction: column; padding: max(14px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom)); touch-action: pan-y; user-select: none; -webkit-user-select: none }
+.wrbars { display: flex; gap: 4px; margin-right: 44px; position: relative; z-index: 3 } .wrbars i { flex: 1; height: 3px; border-radius: 3px; background: rgba(255,255,255,.22) } .wrbars i.done, .wrbars i.on { background: #fff }
+.wrclose { position: absolute; top: max(4px, calc(env(safe-area-inset-top) - 10px)); right: 10px; z-index: 4; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: #fff; font-size: 20px; cursor: pointer }
+.wrstage { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; position: relative; z-index: 1; pointer-events: none }
+.wrslide { width: 100%; max-width: 440px; max-height: 100%; overflow: hidden; display: grid; gap: 10px; align-content: center }
+.wrslide.anim > * { animation: wrin .55s cubic-bezier(.2,.7,.2,1) both } .wrslide.anim > *:nth-child(2) { animation-delay: .06s } .wrslide.anim > *:nth-child(3) { animation-delay: .12s } .wrslide.anim > *:nth-child(n+4) { animation-delay: .2s }
+@keyframes wrin { from { opacity: 0; transform: translateY(14px) } to { opacity: 1; transform: none } }
+.wrk { margin: 0; font-size: 12.5px; font-weight: 700; letter-spacing: 2.4px; text-transform: uppercase; color: var(--wc) }
+.wrbig { font: 800 86px/.95 var(--display); letter-spacing: -1px; overflow-wrap: anywhere } .wrbig.sm { font-size: 52px; line-height: 1 }
+.wrunit { margin: -4px 0 0; font-size: 20px; font-weight: 700 }
+.wrsub { margin: 4px 0 0; font-size: 16px; line-height: 1.4; color: rgba(244,246,251,.82) }
+.wrl { margin: 0; font-size: 15px; line-height: 1.4; color: rgba(244,246,251,.82) } .wrl:first-of-type { margin-top: 2px }
+.wrlist { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 8px }
+.wrlist li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.07) }
+.wrlist li div { display: grid; flex: 1; min-width: 0 } .wrlist b { font-size: 15px; font-weight: 700 } .wrlist span { font-size: 13px; color: rgba(244,246,251,.7) }
+.wrlist em { font-style: normal; font-weight: 800; color: var(--wc); font-size: 15px } .wrlist.ph i { flex: none; width: 10px; height: 10px; border-radius: 50% }
+.wrtl { display: flex; gap: 3px; height: 14px; border-radius: 99px; overflow: hidden; margin-top: 4px } .wrtl i { display: block; min-width: 6px }
+.wrph { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px } .wrph figure { margin: 0; display: grid; gap: 6px }
+.wrph img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 14px; background: rgba(255,255,255,.08) } .wrph figcaption { font-size: 13px; color: rgba(244,246,251,.75); text-align: center }
+.wrtiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px } .wrtiles div { display: grid; padding: 12px; border-radius: 14px; background: rgba(255,255,255,.07) }
+.wrtiles b { font: 800 30px/1 var(--display) } .wrtiles span { font-size: 12.5px; color: rgba(244,246,251,.72) }
+.wracts { display: flex; gap: 10px; margin-top: 10px; pointer-events: auto } .wrbtn { flex: 1; min-height: 46px; border: 0; border-radius: 14px; background: #fff; color: #0C1020; font: 700 15px var(--body); cursor: pointer } .wrbtn.ghost { background: rgba(255,255,255,.12); color: #fff }
+.wrtap { margin: 14px 0 0; font-size: 13px; color: rgba(244,246,251,.55) }
+.wrnav { position: absolute; top: 70px; bottom: 90px; z-index: 2; border: 0; background: transparent; cursor: pointer } .wrnav.l { left: 0; width: 30% } .wrnav.r { right: 0; width: 70% }
+.wrclose:focus:not(:focus-visible), .wrnav:focus:not(:focus-visible) { outline: none; box-shadow: none }
+.wrnav:focus-visible { outline: 2px solid rgba(255,255,255,.5); outline-offset: -6px }
 .gbench { margin-top: 4px; padding: 10px 12px 8px; border-radius: 14px; background: var(--sunk) }
 .gbhead { margin: 0 0 4px; font-size: 13px; font-weight: 600; color: var(--ink) }
 .gbsvg { display: block; width: 100%; height: auto; touch-action: pan-y; cursor: crosshair; overflow: visible }
@@ -955,6 +987,7 @@ details.howto .exideas { margin-top: 6px }
 </main>
 
 <main class="wrap view" id="view-jour" role="tabpanel" aria-labelledby="tab-jour">
+  <button class="wrapcard" id="wrapcard-j" type="button" hidden><span class="wcico" aria-hidden="true">✦</span><span><b class="wct"></b><em>Ton récap en quelques écrans</em></span><span class="wcgo" aria-hidden="true">›</span></button>
   <section class="card synccard" id="synccard-l" hidden>
     <div class="cloudslim" id="cloudslim" hidden><i class="cdot" aria-hidden="true"></i><p id="cloudline" role="status"></p><button class="linkish2" id="cloudnow" type="button">Synchroniser</button></div>
     <div id="cloudfull">
@@ -1136,6 +1169,7 @@ sommeil: Somme</pre></li>
 </main>
 
 <main class="wrap view" id="view-hist" role="tabpanel" aria-labelledby="tab-hist" hidden>
+  <button class="wrapcard" id="wrapcard-h" type="button" hidden><span class="wcico" aria-hidden="true">✦</span><span><b class="wct"></b><em>Revoir ton récap</em></span><span class="wcgo" aria-hidden="true">›</span></button>
   <section class="card" id="goalcard">
     <div class="ch"><h2 id="goaltitle">Objectif de la phase</h2><span class="aside" id="goalaside"></span></div>
     <div id="goalbody"></div>
@@ -1258,6 +1292,13 @@ sommeil: Somme</pre></li>
     <p class="gmsg" id="gmsg" role="status" hidden></p>
   </div>
   <input type="file" id="gfile" class="vh" accept="image/*" tabindex="-1" aria-hidden="true">
+</div>
+<div class="wrapov" id="wrapov" role="dialog" aria-modal="true" aria-label="Récap de l'année" hidden>
+  <div class="wrbars" id="wrbars"></div>
+  <button class="wrclose" id="wrclose" type="button" aria-label="Fermer">✕</button>
+  <div class="wrstage" id="wrstage" aria-live="polite"></div>
+  <button class="wrnav l" id="wrprev" type="button" aria-label="Écran précédent"></button>
+  <button class="wrnav r" id="wrnext" type="button" aria-label="Écran suivant"></button>
 </div>
 <div class="sheet" id="phsheet" hidden>
   <div class="sheetbox" role="dialog" aria-modal="true" aria-labelledby="phtitle">
@@ -2892,7 +2933,7 @@ sommeil: Somme</pre></li>
   // hors ligne n'écrase jamais une saisie plus récente du même champ faite ailleurs.
   const OUTBOX_KEY = "carnet-outbox", CACHE_KEY = "carnet-cache", MARK_KEY = "carnet-mark", HIDE_KEY = "carnet-hide", META = ["date", "updatedAt", "ft"];
   const FATAL = ["invalid_argument", "quota_exceeded", "revoked", "not_granted", "capability_disabled", "capability_removed", "transform_error"];
-  const SEND_WAIT = (typeof window.__sendWait === "number" && window.__sendWait) || 20000, APP_V = "v31";
+  const SEND_WAIT = (typeof window.__sendWait === "number" && window.__sendWait) || 20000, APP_V = "v32";
   let outbox = {}, srv = {}, sending = {}, serverSeen = false, bootSlow = false, failures = 0, blocked = null, lastOk = null, cacheAt = null, pumpT = null, cacheT = null;
   let late = {}, gone = {}, lsOK = true, fragile = false, staged = false, bootInfo = null, diagSent = false;
   const sstore = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); return true; } catch (e) { return false; } } };
@@ -3490,6 +3531,168 @@ sommeil: Somme</pre></li>
     if (kg != null) g.kg = Math.round(kg * 10) / 10;
     msg.hidden = true; $("goaledit").open = false; saveGoal(g); toast("Objectif enregistré");
   };
+
+
+  // ---------- récap de l'année (demandé le 3 déc) ----------
+  // Disponible chaque année le 25 décembre à minuit (heure du téléphone), s'ouvre tout seul la première fois.
+  // Carte dans Journée jusqu'au 7 janvier, puis dans Suivi jusqu'au récap suivant.
+  const WRAP_SEEN = "atlas-wrap-seen-";
+  function wrapYear(now = new Date()) {
+    const y = now.getFullYear(), forced = /[?&]wrap=(\d{4})/.exec(location.search);
+    if (forced) return +forced[1];
+    return now.getMonth() === 11 && now.getDate() >= 25 ? y : y - 1;
+  }
+  function wrapData(Y) {
+    const ks = sortedKeys().filter((k) => k.slice(0, 4) === String(Y)), D = (k) => (k === cur ? state : days[k]);
+    if (ks.length < 7) return null;
+    const r = { Y, ks, first: ks[0], last: ks[ks.length - 1], n: ks.length };
+    // séances
+    r.str = ks.filter((k) => ROT.includes(D(k).session)).length;
+    r.runs = ks.filter((k) => D(k).session === "Course").length;
+    r.train = ks.filter((k) => D(k).session && D(k).session !== "Repos").length;
+    let st = 0, best = 0, prev = null;
+    ks.forEach((k) => { const on = D(k).session && D(k).session !== "Repos"; st = on && prev && shift(prev, 1) === k ? st + 1 : on ? 1 : 0; prev = k; best = Math.max(best, st); });
+    r.streak = best;
+    // tonnage, séries, exercice préféré, muscles
+    let kg = 0, sets = 0, firstW = null; const exN = {}, musc = {};
+    ks.forEach((k) => (Array.isArray(D(k).workout) ? D(k).workout : []).forEach((ex) => {
+      const ws = (ex.sets || []).filter(work).length; if (!ws) return;
+      if (!firstW) firstW = k;
+      sets += ws; kg += volKg(ex);
+      const nn = norm(ex.name); if (!nn) return;
+      (exN[nn] = exN[nn] || { name: ex.name, n: 0 }).n += ws;
+      const m = musclesOf(ex.name); Object.keys(m).forEach((id) => { musc[id] = (musc[id] || 0) + ws * m[id]; });
+    }));
+    r.kg = kg; r.sets = sets; r.firstW = firstW;
+    r.fav = Object.values(exN).sort((a, b) => b.n - a.n)[0] || null;
+    const tm = Object.keys(musc).sort((a, b) => musc[b] - musc[a])[0]; r.muscle = tm ? MBY[tm].name : null;
+    // records battus dans l'année (meilleure série en 1RM estimé, même exercice, même machine, même famille d'unité)
+    const bestBy = {}, beats = [];
+    sortedKeys().forEach((k) => (Array.isArray(D(k).workout) ? D(k).workout : []).forEach((ex) => {
+      const b = bestOf(ex); if (!b || !b.weighted) return;
+      const id = progId(ex), was = bestBy[id];
+      if (!was || b.e > was.e + 0.05) { if (was && k.slice(0, 4) === String(Y)) beats.push({ k, ex, b, gain: ((b.e - was.e) / was.e) * 100 }); bestBy[id] = { e: b.e }; }
+    }));
+    r.prs = beats.length;
+    const lastBy = {}; beats.forEach((x) => { lastBy[progId(x.ex)] = x; });
+    r.prTop = Object.values(lastBy).sort((a, b) => b.gain - a.gain).slice(0, 3);
+    r.bench = benchBest(Y + "-01-01", Y + "-12-31");
+    // course
+    let km = 0, bestP = null;
+    ks.forEach((k) => { const ru = D(k).run; if (!ru || !isNum(ru.km) || ru.km <= 0) return; km += ru.km; const t = secs(ru); if (t && ru.km >= 5) { const p = t / ru.km; if (!bestP || p < bestP.p) bestP = { p, k, km: ru.km }; } });
+    r.km = km; r.bestP = bestP;
+    // énergie
+    const ra = restAvg(); let burn = 0, eat = 0, prot = 0, nProt = 0, steps = 0, nSteps = 0;
+    ks.forEach((k) => { const d = D(k), b = burnOf(d, ra); if (b) burn += b.v; if (isNum(d.kcal)) eat += d.kcal; if (isNum(d.prot)) { prot += d.prot; nProt++; } if (isNum(d.steps)) { steps += d.steps; nSteps++; } });
+    r.burn = burn; r.eat = eat; r.prot = prot; r.nProt = nProt; r.steps = steps; r.nSteps = nSteps;
+    // phases de l'année
+    const ph = [];
+    ks.forEach((k) => { const p = phaseAt(k), d = D(k), df = defOf(d, ra); let cu = ph[ph.length - 1]; if (!cu || cu.p !== p) { cu = { p, from: k, to: k, n: 0, kc: 0, nk: 0, df: 0, nd: 0 }; ph.push(cu); } cu.to = k; cu.n++; if (isNum(d.kcal)) { cu.kc += d.kcal; cu.nk++; } if (df && !(k >= MIAMI[0] && k <= MIAMI[1])) { cu.df += df.v; cu.nd++; } });
+    r.phases = ph;
+    // photos : première et dernière de face
+    const faces = []; ks.forEach((k) => (D(k).photos || []).forEach((p) => { if (poseOf(p) === "Face") faces.push({ k, id: p.id }); }));
+    r.ph0 = faces[0] || null; r.ph1 = faces.length > 1 ? faces[faces.length - 1] : null;
+    if (r.ph0 && r.ph1 && r.ph0.k === r.ph1.k) r.ph1 = null;
+    return r;
+  }
+  const WCOL = ["#7C8CFF", "#FF7A59", "#F5B83D", "#2EC4A0", "#FF5C8A", "#4FB3FF", "#A779FF", "#34D1BF", "#FFB86B", "#FF7A59"];
+  const PHN = { seche: "Sèche", maintien: "Maintien", pdm: "Prise de masse" }, PHC = { pdm: "#F5B83D", seche: "#4FB3FF", maintien: "#2EC4A0" };
+  const dmx = (k) => fmtDM(k).replace(/\.$/, "");
+  function wrapSlides(r) {
+    const S = [], sp = (cls, t) => el("span", cls, t);
+    const line = (txt) => el("p", "wrl", txt);
+    // 1. intro
+    S.push({ k: "Atlas · " + r.Y, big: "Ton année", nonum: true, sub: r.n + " jours notés, du " + fmtDM(r.first) + " au " + dmx(r.last) + ". Voici ce que ça donne." });
+    // 2. régularité
+    if (r.train) S.push({ k: "Régularité", big: r.train, unit: "jours d'entraînement", sub: r.str + " séances de muscu" + (r.runs ? " et " + r.runs + " " + plural(r.runs, "course", "courses") : "") + ".", lines: [r.streak >= 3 ? "Plus longue série sans repos : " + r.streak + " jours d'affilée." : "", "Sur " + r.n + " jours notés, tu t'es entraîné " + Math.round((r.train / r.n) * 100) + " % du temps."] });
+    // 3. tonnage
+    if (r.kg > 1000) { const t = r.kg / 1000; S.push({ k: "Fonte soulevée", big: t, dec: 1, unit: "tonnes", sub: fmtN(r.sets) + " séries de travail depuis le " + dmx(r.firstW) + ".", lines: ["Soit environ " + fmtN(Math.round(t / 1.2)) + " voitures citadines,", "ou " + fmtN(Math.round(t / 6)) + " éléphants d'Afrique."] }); }
+    // 4. records
+    if (r.prs) S.push({ k: "Records battus", big: r.prs, unit: plural(r.prs, "record", "records"), sub: "Ceux qui ont le plus monté :", list: r.prTop.map((x) => [exLabel(x.ex), setLabel(x.b.st) + " " + (isPl(x.ex.unit) ? "plaques" : x.ex.unit || "kg") + " · " + fmtDM(x.k), "+" + fmtN(x.gain, 1) + " %"]), lines: [r.bench ? "Développé couché : " + show(r.bench.st.w) + " × " + r.bench.st.r + " " + r.bench.u + ", ≈ " + Math.round(r.bench.e) + " kg max avec la barre." : ""] });
+    // 5. favori
+    if (r.fav) S.push({ k: "Ton exercice n°1", big: r.fav.name, nonum: true, small: true, sub: r.fav.n + " séries cette année.", lines: [r.muscle ? "Muscle le plus travaillé : " + r.muscle.toLowerCase() + "." : ""] });
+    // 6. phases
+    if (r.phases.length) {
+      const tl = el("div", "wrtl"), tot = r.phases.reduce((a, p) => a + p.n, 0);
+      r.phases.forEach((p) => { const seg = el("i"); seg.style.flex = String(p.n); seg.style.background = PHC[p.p]; seg.title = PHN[p.p]; tl.appendChild(seg); });
+      const list = r.phases.map((p) => {
+        const avg = p.nk ? Math.round(p.kc / p.nk) : null, dd = p.nd ? Math.round(p.df / p.nd) : null;
+        let det = p.n + " jours" + (avg ? " · " + fmtN(avg) + " kcal/j" : "");
+        if (p.p === "seche" && p.nd) det += " · déficit moyen " + fmtN(dd) + " · ≈ " + fmtN((p.df * WATCH_F) / KCAL_PER_KG_FAT, 1) + " kg de gras";
+        else if (dd != null) det += " · " + (dd >= 0 ? "déficit" : "surplus") + " moyen " + fmtN(Math.abs(dd));
+        return [PHN[p.p], fmtDM(p.from) + " → " + (p.to === r.last ? "aujourd'hui" : fmtDM(p.to)), det, PHC[p.p]];
+      });
+      S.push({ k: "Tes phases", big: r.phases.length > 1 ? r.phases.length + " phases" : PHN[r.phases[0].p], nonum: true, small: true, node: tl, plist: list, sub: tot + " jours au total." });
+    }
+    // 7. énergie
+    if (r.burn) S.push({ k: "Énergie", big: r.burn, unit: "kcal dépensées", sub: "Et " + fmtN(r.eat) + " kcal mangées en face.", lines: ["De quoi faire fondre " + fmtN(Math.round(r.burn / KCAL_PER_KG_FAT)) + " kg de gras,", "ou ≈ " + fmtN(Math.round(r.burn / 285)) + " parts de pizza.", r.nProt >= 7 ? fmtN(r.prot / 1000, 1) + " kg de protéines notées, ≈ " + fmtN(Math.round(r.prot / 31)) + " blancs de poulet." : "", r.nSteps >= 7 ? fmtN(r.steps) + " pas notés, ≈ " + fmtN(Math.round((r.steps * 0.75) / 1000)) + " km." : ""] });
+    // 8. course
+    if (r.km >= 5) S.push({ k: "Course", big: r.km, dec: r.km < 100 ? 1 : 0, unit: "km courus", sub: r.runs + " " + plural(r.runs, "sortie", "sorties") + ", ≈ " + fmtN(r.km / 42.195, 1) + " marathons.", lines: [r.bestP ? "Meilleure allure : " + Math.floor(r.bestP.p / 60) + ":" + String(Math.round(r.bestP.p % 60)).padStart(2, "0") + " /km sur " + show(r.bestP.km) + " km (" + fmtDM(r.bestP.k) + ")." : ""] });
+    // 9. photos
+    if (r.ph0 && r.ph1) S.push({ k: "Avant / maintenant", big: "Le changement", nonum: true, small: true, photos: [r.ph0, r.ph1], sub: daysBetween(r.ph0.k, r.ph1.k) + " jours entre les deux photos." });
+    // 10. fin
+    const tiles = [[r.train, "jours d'entraînement"], r.kg > 1000 ? [fmtN(r.kg / 1000, 1), "tonnes"] : null, r.prs ? [r.prs, "records"] : null, r.km >= 5 ? [fmtN(r.km, 0), "km courus"] : null, r.burn ? [fmtN(Math.round(r.burn / 1000)) + " k", "kcal dépensées"] : null, r.streak >= 3 ? [r.streak, "jours d'affilée"] : null].filter(Boolean).slice(0, 6);
+    let next = "";
+    try { const g = SET.goal; if (g && g.end > todayKey()) { const st = goalStats(g); next = "Prochain cap : " + (PHN[g.p] || "phase").toLowerCase() + " jusqu'au " + fmtLong(g.end) + (g.kg && !st.kgMet ? ", encore ≈ " + fmtN(Math.max(0, g.kg - st.lost), 1) + " kg de gras" : "") + "."; } } catch (e) {}
+    S.push({ k: "Ton année " + r.Y, big: "Bravo.", nonum: true, tiles, sub: next || "Rendez-vous l'année prochaine.", end: true });
+    return S;
+  }
+  let WR = null;
+  function wrapOpen(Y) {
+    const r = wrapData(Y); if (!r) { toast("Pas encore assez de jours notés pour un récap"); return; }
+    WR = { r, S: wrapSlides(r), i: 0, back: document.activeElement };
+    try { store.set(WRAP_SEEN + Y, "1"); } catch (e) {}
+    const bars = $("wrbars"); bars.innerHTML = ""; WR.S.forEach(() => bars.appendChild(el("i")));
+    $("wrapov").hidden = false; document.body.classList.add("wrapping"); wrapPaint(); $("wrclose").focus();
+  }
+  function wrapClose() { $("wrapov").hidden = true; document.body.classList.remove("wrapping"); const b = WR && WR.back; WR = null; if (b && b.focus) try { b.focus(); } catch (e) {} wrapCheck(); }
+  function wrapGo(d) { if (!WR) return; const j = WR.i + d; if (j < 0) return; if (j >= WR.S.length) { wrapClose(); return; } WR.i = j; wrapPaint(); }
+  function countUp(node, to, dec) {
+    const f = (v) => (dec ? fmtN(v, dec) : fmtN(Math.round(v)));
+    if (calm) { node.textContent = f(to); return; }
+    const t0 = performance.now(), dur = 900;
+    const step = (t) => { const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3); node.textContent = f(to * e); if (p < 1 && WR) requestAnimationFrame(step); };
+    node.textContent = f(0); requestAnimationFrame(step);
+  }
+  function wrapPaint() {
+    const o = WR.S[WR.i], col = WCOL[WR.i % WCOL.length], st = $("wrstage"), ov = $("wrapov");
+    ov.style.setProperty("--wc", col);
+    [...$("wrbars").children].forEach((b, j) => b.className = j < WR.i ? "done" : j === WR.i ? "on" : "");
+    st.innerHTML = ""; const card = el("div", "wrslide" + (calm ? "" : " anim"));
+    card.appendChild(el("p", "wrk", o.k));
+    const big = el("div", "wrbig" + (o.small ? " sm" : ""));
+    if (o.nonum) big.textContent = o.big; else countUp(big, o.big, o.dec);
+    card.appendChild(big);
+    if (o.unit) card.appendChild(el("p", "wrunit", o.unit));
+    if (o.node) card.appendChild(o.node);
+    if (o.sub) card.appendChild(el("p", "wrsub", o.sub));
+    if (o.list && o.list.length) { const ul = el("ul", "wrlist"); o.list.forEach(([a, b, c]) => { const li = el("li"), x = el("div"); x.append(el("b", null, a), el("span", null, b)); li.append(x, el("em", null, c)); ul.appendChild(li); }); card.appendChild(ul); }
+    if (o.plist) { const ul = el("ul", "wrlist ph"); o.plist.forEach(([a, b, c, cl]) => { const li = el("li"), x = el("div"), dot = el("i"); dot.style.background = cl; x.append(el("b", null, a + " · " + b), el("span", null, c)); li.append(dot, x); ul.appendChild(li); }); card.appendChild(ul); }
+    if (o.photos) { const g = el("div", "wrph"); o.photos.forEach((p, j) => { const f = el("figure"), im = el("img"); im.src = srcFor(p.id); im.alt = "Photo de face, " + fmtLong(p.k); im.decoding = "async"; f.append(im, el("figcaption", null, (j ? "Maintenant · " : "Avant · ") + fmtDM(p.k))); g.appendChild(f); }); card.appendChild(g); }
+    (o.lines || []).filter(Boolean).forEach((t) => card.appendChild(el("p", "wrl", t)));
+    if (o.tiles) { const g = el("div", "wrtiles"); o.tiles.forEach(([v, l]) => { const t = el("div"); t.append(el("b", null, String(typeof v === "number" ? fmtN(v) : v)), el("span", null, l)); g.appendChild(t); }); card.appendChild(g); }
+    if (o.end) { const a = el("div", "wracts"), re = el("button", "wrbtn", "Revoir"), cl = el("button", "wrbtn ghost", "Fermer"); re.type = cl.type = "button"; re.onclick = (e) => { e.stopPropagation(); WR.i = 0; wrapPaint(); }; cl.onclick = (e) => { e.stopPropagation(); wrapClose(); }; a.append(re, cl); card.appendChild(a); }
+    else card.appendChild(el("p", "wrtap", WR.i === 0 ? "Touche à droite pour avancer" : ""));
+    st.appendChild(card);
+    $("wrprev").hidden = WR.i === 0; $("wrnext").hidden = !!o.end;
+  }
+  $("wrclose").onclick = wrapClose; $("wrprev").onclick = () => wrapGo(-1); $("wrnext").onclick = () => wrapGo(1);
+  (() => { let x0 = null; const ov = $("wrapov");
+    ov.addEventListener("pointerdown", (e) => { x0 = e.clientX; });
+    ov.addEventListener("pointerup", (e) => { if (x0 == null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 50) wrapGo(dx < 0 ? 1 : -1); });
+  })();
+  document.addEventListener("keydown", (e) => { if (!WR) return; if (e.key === "Escape") { e.preventDefault(); wrapClose(); } else if (e.key === "ArrowRight") wrapGo(1); else if (e.key === "ArrowLeft") wrapGo(-1); });
+  function wrapCheck() {
+    const now = new Date(), Y = wrapYear(now), forced = /[?&]wrap=\d{4}/.test(location.search);
+    const has = Object.keys(days).filter((k) => k.slice(0, 4) === String(Y)).length >= 7;
+    const inJ = forced || (now.getMonth() === 11 && now.getDate() >= 25) || (now.getMonth() === 0 && now.getDate() <= 7);
+    ["wrapcard-j", "wrapcard-h"].forEach((id) => { const b = $(id); b.hidden = !has || (id === "wrapcard-j" && !inJ); b.querySelector(".wct").textContent = "Ton année " + Y; b.onclick = () => wrapOpen(Y); });
+    let seen = false; try { seen = !!store.get(WRAP_SEEN + Y); } catch (e) {}
+    if (has && !seen && !WR && inJ && !forced && document.visibilityState === "visible") wrapOpen(Y);
+    if (forced && !WR && !wrapCheck.did) { wrapCheck.did = true; wrapOpen(Y); }
+  }
+  setTimeout(wrapCheck, 1200); setInterval(wrapCheck, 30000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(wrapCheck, 800); });
 
   // ---------- salle des trophées ----------
   // Seulement les gros exercices, ceux où connaître son record sert à se comparer (demande du 19 nov).
