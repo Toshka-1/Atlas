@@ -285,6 +285,9 @@
 .wipetag.l { left: 10px } .wipetag.r { right: 10px }
 #wiperange { width: 100%; max-width: 420px; display: block; margin: 10px auto 0; accent-color: var(--accent) }
 .budnum .budrest { flex-basis: 100%; font-size: 13px; color: var(--ink); font-weight: 600 }
+.budbar { height: 8px; border-radius: 99px; background: var(--sunk); overflow: hidden; margin: 8px 0 6px } .budbar i { display: block; height: 100%; border-radius: 99px; background: var(--good) }
+.wkstrip.def .wkd b { font-size: 11.5px; letter-spacing: -.3px }
+.budtoday { margin: 8px 0 0; padding: 9px 12px; border-radius: 12px; background: var(--sunk); font-size: 14px; color: var(--ink) }
 .marge { display: grid; gap: 4px; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--sunk); border: 1px solid var(--line) }
 .marge p { margin: 0 } .margehead { font-size: 14px; color: var(--muted) } .margehead b { color: var(--ink) } .margetxt { font-size: 14px; color: var(--ink) }
 .budnum strong { font: 800 40px/1 var(--display) }
@@ -1037,7 +1040,7 @@ sommeil: Somme</pre></li>
   <section class="card" id="budgetcard">
     <div class="ch"><h2>Budget de la semaine</h2><span class="aside" id="budaside"></span></div>
     <div id="budget"></div>
-    <div class="wkstrip" id="budstrip" role="list" aria-label="Kcal jour par jour"></div>
+    <div class="wkstrip" id="budstrip" role="list" aria-label="Déficit jour par jour"></div>
     <p class="hint" id="budhint"></p>
     <details class="howto" id="budplan"><summary>Prévoir un gros repas</summary>
       <p class="hint">Resto, repas de fête : note ce que tu comptes manger ce jour-là, ou touche « À l'équilibre ». Le déficit qui manque est réparti sur les autres jours, en tenant compte de celui déjà fait.</p>
@@ -1676,24 +1679,36 @@ sommeil: Somme</pre></li>
     const top = el("div", "budnum"), sub = el("p", "budsub");
     let hint = "";
     if (w.defMode) {
-      const tday = w.rows.find((r) => r.k === w.t0), next = tday && tday.open ? tday : w.free[0];
-      if (tday && tday.plan != null) {
-        top.append(el("strong", null, fmtN(tday.plan)), el("span", null, "kcal prévues aujourd'hui (gros repas)"));
-      } else if (next && next.sug != null) {
-        const lab = next === tday ? "kcal à viser aujourd'hui" : "kcal par jour à viser";
-        const p = r10(next.sug), gap = next.tg.kcal - p;
-        top.className = "budnum" + (w.perDef > tgNow.defHi + 300 ? " bad" : w.perDef > tgNow.defHi + 120 ? " warn" : "");
-        top.append(el("strong", null, fmtN(Math.max(0, p))), el("span", null, lab));
-        if (next === tday && tday.kc != null) top.appendChild(el("span", "budrest", "déjà " + fmtN(tday.kc) + ", reste " + fmtN(Math.max(0, r10(p - tday.kc)))));
-        if (w.perDef > tgNow.defHi + 120) { const steps = Math.round((w.perDef - tgNow.defHi) / 0.045 / 500) * 500; hint = "C'est serré : plutôt que de manger moins, ajoute environ " + fmtN(steps) + " pas par jour, ou accepte de finir la semaine un peu au-dessus."; }
-        else if (w.perDef < tgNow.defLo - 150) hint = "Tu as de la marge : " + (w.planned.length ? "le gros repas passe sans rien changer." : "tu peux prévoir un gros repas plus bas.");
-      } else {
-        top.append(el("strong", null, fmtN(r50(w.need))), el("span", null, "kcal de déficit encore à faire"));
-      }
-      const parts = ["Déficit fait " + fmtN(r50(w.doneDef)) + " en " + w.nPast + " " + plural(w.nPast, "jour", "jours") + " sur " + fmtN(r50(w.defT)) + " visés"];
+      // en déficit : ce qu'il faut encore faire par jour, et ce qui est déjà fait (dépense montre − kcal mangées)
+      const tday = w.rows.find((r) => r.k === w.t0);
+      top.className = "budnum" + (w.perDef != null && w.perDef > tgNow.defHi + 300 ? " bad" : w.perDef != null && w.perDef > tgNow.defHi + 120 ? " warn" : "");
+      if (w.free.length && w.perDef != null) top.append(el("strong", null, (w.perDef >= 0 ? "−" : "+") + fmtN(Math.abs(r10(w.perDef)))), el("span", null, "de déficit à viser par jour" + (w.free.length > 1 ? " sur les " + w.free.length + " jours qui restent" : " pour finir la semaine")));
+      else top.append(el("strong", null, (w.need >= 0 ? "−" : "+") + fmtN(Math.abs(r50(w.need)))), el("span", null, w.need > 0 ? "de déficit encore à faire" : "d'avance sur la semaine"));
+      // barre : déficit fait sur l'objectif de la semaine
+      const bar = el("div", "budbar"), fill = el("i"), pct = Math.max(0, Math.min(100, (w.doneDef / w.defT) * 100));
+      fill.style.width = pct + "%"; bar.appendChild(fill); bar.setAttribute("role", "img"); bar.setAttribute("aria-label", "Déficit fait " + fmtN(r50(w.doneDef)) + " sur " + fmtN(r50(w.defT)));
+      const parts = ["Fait : −" + fmtN(r50(w.doneDef)) + " en " + w.nPast + " " + plural(w.nPast, "jour", "jours") + " sur −" + fmtN(r50(w.defT)) + " visés"];
       if (w.planned.length) parts.push(w.planned.map((r) => "gros repas " + WDL[r.i] + " " + (Math.abs(r.eb - r.plan) < 150 ? "≈ équilibre" : r.eb - r.plan > 0 ? "−" + fmtN(r50(r.eb - r.plan)) : "+" + fmtN(r50(r.plan - r.eb)))).join(", "));
-      if (w.free.length && w.perDef != null) parts.push("reste −" + fmtN(r50(w.perDef)) + " par jour sur " + w.free.length + " " + plural(w.free.length, "jour", "jours"));
       sub.textContent = parts.join(" · ");
+      box.append(top, bar, sub);
+      // aujourd'hui : déficit en cours et repère en kcal
+      if (tday && tday.open) {
+        const dfT = tday.df, line = el("p", "budtoday");
+        if (tday.plan != null) line.textContent = "Aujourd'hui : gros repas prévu, " + fmtN(tday.plan) + " kcal.";
+        else {
+          const goal = w.perDef != null ? r10(w.perDef) : null;
+          let t = "Aujourd'hui" + (goal != null ? ", objectif −" + fmtN(goal) : "") + " : ";
+          if (dfT) t += "déficit en cours −" + fmtN(dfT.v) + " (" + fmtN(dfT.burn) + " dépensées − " + fmtN(tday.kc) + " mangées)";
+          else if (tday.kc != null) t += fmtN(tday.kc) + " mangées, dépense pas encore notée";
+          else t += "rien de noté pour l'instant";
+          if (goal != null && tday.eb) t += ". Repère : ~" + fmtN(r10(tday.eb - goal)) + " kcal avec ta dépense habituelle (~" + fmtN(r50(tday.eb)) + ").";
+          else t += ".";
+          line.textContent = t;
+        }
+        box.appendChild(line);
+      }
+      if (w.perDef != null && w.perDef > tgNow.defHi + 120) { const steps = Math.round((w.perDef - tgNow.defHi) / 0.045 / 500) * 500; hint = "C'est serré : plutôt que de manger moins, ajoute environ " + fmtN(steps) + " pas par jour, ou accepte de finir la semaine un peu au-dessus."; }
+      else if (w.perDef != null && w.perDef < tgNow.defLo - 150) hint = "Tu as de la marge : " + (w.planned.length ? "le gros repas passe sans rien changer." : "tu peux prévoir un gros repas.");
     } else if (w.per != null) {
       const p = r10(w.per), gap = tgNow.kcal - p, cls = gap > 600 ? "bad" : gap > 250 ? "warn" : "";
       top.className = "budnum " + cls;
@@ -1704,19 +1719,20 @@ sommeil: Somme</pre></li>
       top.append(el("strong", null, fmtN(avg)), el("span", null, "kcal de moyenne cette semaine (cible " + fmtN(Math.round(w.budget / 7)) + ")"));
       if (w.nDef) sub.textContent = "Déficit montre " + fmtN(Math.round(w.defDone)) + " sur " + fmtN(Math.round(w.defT)) + " visés.";
     }
-    box.append(top, sub);
+    if (!w.defMode) box.append(top, sub);
     const est = w.rows.filter((r) => r.past && r.src !== "montre");
     if (w.defMode && est.length) hint = (hint ? hint + " " : "") + (est.length === 1 ? "Un jour sans dépense notée : estimé avec ta dépense habituelle." : est.length + " jours sans dépense notée : estimés avec ta dépense habituelle.");
     $("budhint").textContent = hint; $("budhint").hidden = !hint;
-    const strip = $("budstrip"); strip.innerHTML = "";
+    const strip = $("budstrip"); strip.innerHTML = ""; strip.classList.toggle("def", !!w.defMode);
     w.rows.forEach((r) => {
       let cls = "wkd", val = "–", lab = "";
       if (r.past && r.kc != null) {
         const dv = r.dv != null ? r.dv - r.mid : null;
         cls += w.defMode && dv != null ? (dv >= -150 ? " good" : dv >= -500 ? " warn" : " bad") : Math.abs(r.kc - r.tg.kcal) <= 150 ? " good" : r.kc - r.tg.kcal > 400 ? " bad" : " warn";
-        val = fmtN(r.kc); lab = fmtN(r.kc) + " kcal mangées" + (r.src === "montre" ? ", déficit " + fmtN(r.dv) : "");
-      } else if (r.open && r.plan != null) { cls += " plan"; val = fmtN(r.plan); lab = "gros repas prévu, " + fmtN(r.plan) + " kcal"; }
-      else if (r.open && w.defMode && r.sug != null) { cls += " proj"; val = "~" + fmtN(r10(r.sug)); lab = "environ " + fmtN(r10(r.sug)) + " kcal à viser" + (r.kc != null ? ", déjà " + fmtN(r.kc) : ""); }
+        val = w.defMode && r.dv != null ? (r.dv >= 0 ? "−" : "+") + fmtN(Math.abs(r10(r.dv))) : fmtN(r.kc);
+        lab = fmtN(r.kc) + " kcal mangées" + (r.dv != null ? ", déficit " + fmtN(Math.round(r.dv)) + (r.src === "montre" ? "" : " (estimé)") : "");
+      } else if (r.open && r.plan != null) { cls += " plan"; const pd = r.eb ? r.eb - r.plan : null; val = w.defMode && pd != null ? (Math.abs(pd) < 150 ? "≈0" : (pd >= 0 ? "−" : "+") + fmtN(Math.abs(r10(pd)))) : fmtN(r.plan); lab = "gros repas prévu, " + fmtN(r.plan) + " kcal"; }
+      else if (r.open && w.defMode && w.perDef != null) { cls += " proj"; val = "−" + fmtN(r10(w.perDef)); lab = "déficit à viser " + fmtN(r10(w.perDef)) + (r.sug != null ? ", environ " + fmtN(r10(r.sug)) + " kcal" : ""); }
       else if (r.open && w.per != null && r.kc == null) { cls += " proj"; val = "~" + fmtN(r10(w.per)); lab = "environ " + fmtN(r10(w.per)) + " kcal"; }
       else if (r.kc != null) { val = fmtN(r.kc); lab = fmtN(r.kc) + " kcal"; }
       if (r.k === cur) cls += " cur";
@@ -2812,7 +2828,7 @@ sommeil: Somme</pre></li>
   // hors ligne n'écrase jamais une saisie plus récente du même champ faite ailleurs.
   const OUTBOX_KEY = "carnet-outbox", CACHE_KEY = "carnet-cache", MARK_KEY = "carnet-mark", HIDE_KEY = "carnet-hide", META = ["date", "updatedAt", "ft"];
   const FATAL = ["invalid_argument", "quota_exceeded", "revoked", "not_granted", "capability_disabled", "capability_removed", "transform_error"];
-  const SEND_WAIT = (typeof window.__sendWait === "number" && window.__sendWait) || 20000, APP_V = "v29";
+  const SEND_WAIT = (typeof window.__sendWait === "number" && window.__sendWait) || 20000, APP_V = "v30";
   let outbox = {}, srv = {}, sending = {}, serverSeen = false, bootSlow = false, failures = 0, blocked = null, lastOk = null, cacheAt = null, pumpT = null, cacheT = null;
   let late = {}, gone = {}, lsOK = true, fragile = false, staged = false, bootInfo = null, diagSent = false;
   const sstore = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); return true; } catch (e) { return false; } } };
