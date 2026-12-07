@@ -398,6 +398,15 @@ body.wrapping { overflow: hidden }
 .pick { display: grid; gap: 8px; margin-top: 8px; padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface) }
 .pick input[type="search"] { width: 100%; height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--sunk); color: var(--ink); font: 500 16px var(--body); -webkit-appearance: none; appearance: none }
 .picklist { display: grid; gap: 6px }
+.gymrow { display: grid; gap: 6px } .gymchips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px } .gymchips .lab { margin-right: 2px }
+.gymform { display: grid; gap: 10px; padding: 12px; border-radius: 14px; background: var(--sunk) } .gymform .seg { justify-self: start; background: var(--surface) }
+.gymform input { min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 500 15px var(--body) }
+.extop { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -8px }
+.exrec, .exnx { font-size: 12.5px; font-weight: 600; padding: 3px 9px; border-radius: 99px; background: var(--sunk); color: var(--ink) }
+.exnx { background: var(--warn-soft); font-weight: 500 }
+.nxbtn { justify-self: start; padding: 2px 0; border: 0; background: none; color: var(--muted); font: 500 12.5px var(--body); cursor: pointer }
+.nxf input { min-height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--sunk); color: var(--ink); font: 500 14px var(--body) }
+.note.othgym { background: var(--accent-soft) }
 .nadispo { justify-self: start; margin-top: -8px; padding: 4px 10px; border: 1px dashed var(--line); border-radius: 99px; background: none; color: var(--muted); font: 600 12.5px var(--body); cursor: pointer }
 .nadispo:hover { color: var(--accent); border-color: var(--accent) }
 .pickmach { display: grid; gap: 6px } .pickmach .chips { display: flex; flex-wrap: wrap; gap: 6px } .ghostchip { border-style: dashed !important }
@@ -958,6 +967,7 @@ details.howto .exideas { margin-top: 6px }
   <section class="card">
     <div class="ch"><h2>Type de séance</h2></div>
     <div class="segrid" id="session"></div>
+    <div class="gymrow" id="gymrow"></div>
     <p class="hint" id="suggest" hidden></p>
     <div id="durwrap" hidden>
       <label class="f"><span class="lab">Durée de la séance</span><span class="inp"><input type="text" inputmode="numeric" id="duration" placeholder="70" autocomplete="off"><i>min</i></span></label>
@@ -1491,7 +1501,20 @@ sommeil: Somme</pre></li>
     const extra = (ex.sets || []).filter((s) => !filled(s) && techOf(s)).map((s) => TECH_N[s.t].toLowerCase()); // technique notée seule, sans reps
     return f.map((s) => (isNum(s.w) ? show(s.w) + "×" + s.r : s.r + " reps")).join(" · ") + (weighted ? " " + unitName(ex.unit) : "") + (tq.length ? " (" + tq.join(", ") + ")" : "") + (extra.length ? " + " + extra.join(" + ") : "");
   }
-  const pastDays = (before) => Object.keys(days).filter((k) => k < before).sort().reverse();
+  const pastDaysAll = (before) => Object.keys(days).filter((k) => k < before).sort().reverse();
+  const pastDays = (before) => pastDaysAll(before).filter((k) => sameGym(k, before)); // même salle seulement
+  // ---------- salles (demandé le 7 déc) ----------
+  // Chaque salle a ses machines : les charges ne se comparent qu'entre séances de la même salle.
+  // Journée sans salle notée = Trinidad. bar : charges notées avec la barre (France), sinon sans (Trinidad).
+  const GYM0 = { id: "tt", name: "Trinidad", bar: false, unit: "lb" };
+  function gymsList() { const g = Array.isArray(SET.gyms) ? SET.gyms.filter((x) => x && x.id && x.id !== "tt") : []; const t = (Array.isArray(SET.gyms) ? SET.gyms : []).find((x) => x && x.id === "tt"); return [Object.assign({}, GYM0, t || {})].concat(g); }
+  const gymById = (id) => gymsList().find((g) => g.id === id) || gymsList()[0];
+  const curGymId = () => (SET.gym && gymsList().some((g) => g.id === SET.gym) ? SET.gym : "tt");
+  const gymIdOf = (dd) => (dd && typeof dd.gym === "string" && dd.gym) || "tt";
+  const gymAt = (k) => (k === cur ? state.gym || (cur >= todayKey() ? curGymId() : "tt") : gymIdOf(days[k]));
+  const sameGym = (k, before) => gymIdOf(days[k]) === gymAt(before);
+  const barKg = (unit, gymId) => (gymById(gymId).bar ? 0 : unit === "lb" ? 45 * LB : 20); // développé couché : barre à ajouter si notée sans
+
   // Comparaison avec la même séance d'abord (Push 1 avec Push 1) : un même nom peut cacher une variante
   // différente d'une séance à l'autre (militaire 180 lb en Push 1, 137,5 lb en Push 2). Sinon, n'importe quelle séance.
   const sameSess = (d, session) => !session || d.session === session;
@@ -1499,7 +1522,7 @@ sommeil: Somme</pre></li>
   const machN = (name, machine) => (norm(machine) === norm(name) ? "" : norm(machine)); // « Leg curl allongé » sur la machine « Leg curl allongé » = la machine habituelle
   const sameMach = (e, machine) => machine === "*" || machN(e.name, e.machine) === machN(e.name, machine);
   const exId = (e) => norm(e.name) + (machN(e.name, e.machine) ? "|m:" + machN(e.name, e.machine) : "");
-  const progId = (e) => exId(e) + (isPl(e.unit) ? "|pl" : ""); // courbe à part pour les séances en plaques
+  const progId = (e, dd) => exId(e) + (isPl(e.unit) ? "|pl" : "") + (dd && gymIdOf(dd) !== "tt" ? "|g:" + gymIdOf(dd) : ""); // courbe à part pour les plaques et pour chaque salle
   const exLabel = (e) => e.name + (e.machine ? " · " + e.machine : "");
   // Même exercice dans deux séances (abdos de Push 1 et Push 2, leg curl des deux Jambes) : demandé le 7 déc.
   // Relié automatiquement quand les charges se ressemblent (à 12 % près, ou sans charge des deux côtés) :
@@ -1591,9 +1614,9 @@ sommeil: Somme</pre></li>
     (state.workout || []).forEach((ex) => { sets += (ex.sets || []).filter(work).length; kg += volKg(ex); if (isRecord(ex)) rec++; });
     return { sets, kg, rec };
   }
-  function unitFor(name, before) { const l = lastFor(name, before, null, "*"); return l ? l.ex.unit || "kg" : "lb"; } // ses machines et haltères sont en lb
+  function unitFor(name, before) { const l = lastFor(name, before, null, "*"); return l ? l.ex.unit || "kg" : gymById(gymAt(before)).unit || "lb"; } // Trinidad : lb ; sinon l'unité de la salle
   function getTemplate(session, before) {
-    for (const k of pastDays(before)) {
+    for (const k of pastDaysAll(before)) {
       const d = days[k];
       if (d.session === session && Array.isArray(d.workout) && d.workout.length) {
         const cut = inCut(before) && !inCut(k); // modèle pris hors sèche : une série de travail sur quatre en moins
@@ -1602,17 +1625,17 @@ sommeil: Somme</pre></li>
           if (cut) { let keep = Math.max(1, Math.round(sets.filter((x) => !x.wu).length * 0.75)); sets = sets.filter((x) => x.wu || keep-- > 0); }
           // changé « pour cette fois » la dernière fois : on revient à l'exercice (ou la machine) d'avant
           const back = !!e.from && e.keep === false, name = back ? e.from.name : e.name, machine = back ? e.from.machine : e.machine;
-          const o = { name, unit: back && norm(name) !== norm(e.name) ? unitFor(name, before) : e.unit || "kg", sets, from: { name } };
+          const o = { name, unit: (back && norm(name) !== norm(e.name)) || !sameGym(k, before) ? unitFor(name, before) : e.unit || "kg", sets, from: { name } };
           if (machine) { o.machine = machine; o.from.machine = machine; }
           return o; });
       }
     }
     return (TPL[session] || []).map(([name, c]) => ({ name, unit: unitFor(name, before), sets: blank(c), from: { name } }));
   }
-  function lastSessionKey(s, before) { for (const k of pastDays(before)) if (days[k].session === s && hasFilled(days[k].workout)) return k; return null; }
+  function lastSessionKey(s, before) { for (const k of pastDaysAll(before)) if (days[k].session === s && hasFilled(days[k].workout)) return k; return null; }
   function suggestion(k) {
     if (parseKey(k).getDay() === 0) return { s: "Course" };
-    for (const p of pastDays(k)) { const s = days[p].session; if (ROT.includes(s)) return { s: ROT[(ROT.indexOf(s) + 1) % ROT.length], after: s, key: p }; }
+    for (const p of pastDaysAll(k)) { const s = days[p].session; if (ROT.includes(s)) return { s: ROT[(ROT.indexOf(s) + 1) % ROT.length], after: s, key: p }; }
     return { s: BY_DAY[parseKey(k).getDay()] };
   }
 
@@ -1750,11 +1773,52 @@ sommeil: Somme</pre></li>
 
   function pickSession(o) {
     state.session = state.session === o ? null : o;
+    if (ROT.includes(state.session) && !state.gym && cur >= todayKey()) state.gym = curGymId();
     if (ROT.includes(state.session)) { if (!hasFilled(state.workout)) { state.workout = getTemplate(state.session, cur); state.workoutFor = state.session; } }
     else if (!hasFilled(state.workout)) { delete state.workout; delete state.workoutFor; }
     paintChoices(); renderWorkout(); queueSave();
   }
+
+  let gymAdd = false;
+  function paintGyms() {
+    const box = $("gymrow"); if (!box) return; box.innerHTML = "";
+    const g = gymAt(cur), row = el("div", "gymchips"); row.setAttribute("role", "group"); row.setAttribute("aria-label", "Salle");
+    row.appendChild(el("span", "lab", "Salle"));
+    gymsList().forEach((x) => { const b = el("button", "chip", x.name); b.type = "button"; b.id = "gym-" + x.id; b.setAttribute("aria-pressed", String(x.id === g)); b.onclick = () => pickGym(x.id); row.appendChild(b); });
+    const add = el("button", "chip ghostchip", "+ Salle"); add.type = "button"; add.id = "gymadd"; add.onclick = () => { gymAdd = !gymAdd; paintGyms(); if (gymAdd) $("gymname").focus(); }; row.appendChild(add);
+    box.appendChild(row);
+    const cg = gymById(g);
+    if (g !== "tt" || gymsList().length > 1) box.appendChild(el("p", "hint", cg.name + " : charges en " + unitName(cg.unit) + (cg.bar ? ", barre comprise" : ", sans la barre") + ". Repères et records de cette salle seulement."));
+    if (gymAdd) {
+      const f = el("div", "gymform"), nm = el("input"); nm.type = "text"; nm.id = "gymname"; nm.placeholder = "Nom (ex. Basic-Fit Andrézieux)"; nm.autocomplete = "off";
+      let unit = "kg", bar = true;
+      const su = el("div", "seg"), sb = el("div", "seg");
+      const paint = () => { [...su.children].forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === unit))); [...sb.children].forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.v === "1") === bar))); };
+      [["kg", "kg"], ["lb", "lb"]].forEach(([v, t]) => { const b = el("button", null, t); b.type = "button"; b.dataset.v = v; b.onclick = () => { unit = v; paint(); }; su.appendChild(b); });
+      [["1", "Avec la barre"], ["0", "Sans la barre"]].forEach(([v, t]) => { const b = el("button", null, t); b.type = "button"; b.dataset.v = v; b.onclick = () => { bar = v === "1"; paint(); }; sb.appendChild(b); });
+      paint();
+      const ok = el("button", "btn", "Ajouter la salle"); ok.type = "button"; ok.id = "gymok";
+      ok.onclick = () => {
+        const n2 = nm.value.trim(); if (!n2) { nm.focus(); return; }
+        const id = "g" + Date.now().toString(36), next = clone(SET);
+        next.gyms = gymsList().map((x) => ({ id: x.id, name: x.name, bar: !!x.bar, unit: x.unit })).concat([{ id, name: n2.slice(0, 40), bar, unit }]);
+        next.updatedAt = new Date().toISOString(); gymAdd = false; applySettings(next); pickGym(id);
+      };
+      const l1 = el("div", "f"), l2 = el("div", "f");
+      l1.append(el("span", "lab", "Unité des machines"), su); l2.append(el("span", "lab", "Développé couché et barres"), sb);
+      f.append(nm, l1, l2, ok); box.appendChild(f);
+    }
+  }
+  function pickGym(id) {
+    const changed = id !== gymAt(cur);
+    if (cur >= todayKey() || state.gym) { state.gym = id; queueSave(); flushSave(); }
+    if (SET.gym !== id && cur >= todayKey()) { const next = clone(SET); next.gym = id; next.updatedAt = new Date().toISOString(); applySettings(next); }
+    if (changed && ROT.includes(state.session) && !hasFilled(state.workout)) { state.workout = getTemplate(state.session, cur); state.workoutFor = state.session; queueSave(); }
+    paintGyms(); renderWorkout();
+    if (changed) toast("Salle : " + gymById(id).name + ". Repères de cette salle.");
+  }
   function paintChoices() {
+    paintGyms();
     const sg = state.session ? null : suggestion(cur);
     document.querySelectorAll("#session .chip").forEach((b) => { b.setAttribute("aria-pressed", String(state.session === b.dataset.s)); b.classList.toggle("sugg", !!sg && sg.s === b.dataset.s); });
     $("suggest").hidden = !sg;
@@ -2440,6 +2504,23 @@ sommeil: Somme</pre></li>
     fillDatalist(); paintSeanceHero();
     if (focusSel) { const t = list.querySelector(focusSel); if (t && !t.disabled) t.focus(); }
   }
+
+  // Record de tous les temps au-dessus de chaque exercice (même salle, même machine, même famille d'unité) et note laissée la dernière fois.
+  function recordFor(name, machine, unit, before) {
+    const nn = norm(name); let best = null; if (!nn) return null;
+    for (const k of pastDays(before)) (Array.isArray(days[k].workout) ? days[k].workout : []).forEach((e) => {
+      if (norm(e.name) !== nn || !sameMach(e, machine) || !sameFam(e.unit, unit)) return;
+      const b = bestOf(e); if (!b) return;
+      if (!best || (b.weighted && !best.b.weighted) || (b.weighted === best.b.weighted && b.e > best.b.e + 0.01)) best = { b, k, u: e.unit || "kg" };
+    });
+    return best;
+  }
+  function lastNote(name, before) {
+    const nn = norm(name); if (!nn) return null;
+    for (const k of pastDays(before)) { const w = days[k].workout; if (!Array.isArray(w)) continue; const e = w.find((x) => norm(x.name) === nn && ((x.sets || []).some(work) || x.nx)); if (e) return e.nx && e.nx.trim() ? { k, t: e.nx.trim() } : null; }
+    return null;
+  }
+  const fmtDMY = (k) => fmtDM(k) + (k.slice(0, 4) !== todayKey().slice(0, 4) ? " " + k.slice(0, 4) : "");
   function renderExercises(focusSel) {
     const list = $("exlist"); list.innerHTML = "";
     const w = state.workout || [];
@@ -2468,6 +2549,13 @@ sommeil: Somme</pre></li>
     del.onclick = () => { const removed = state.workout.splice(i, 1)[0]; queueSave(); renderExercises();
       toast((removed.name || "Exercice") + " retiré", () => { state.workout.splice(i, 0, removed); queueSave(); renderExercises(); }); };
     head.append(name, cfg, unit, del); card.appendChild(head);
+    const rc = recordFor(ex.name, ex.machine, unitTxt, cur), lnx = lastNote(ex.name, cur);
+    if (rc || lnx) {
+      const top = el("div", "extop");
+      if (rc) top.appendChild(el("span", "exrec", "🏆 Record : " + (rc.b.weighted ? setLabel(rc.b.st) + " " + (isPl(rc.u) ? "plaques" : rc.u) : rc.b.st.r + " reps") + " · " + fmtDMY(rc.k)));
+      if (lnx) top.appendChild(el("span", "exnx", "📝 " + fmtShort(lnx.k) + " : " + lnx.t));
+      card.appendChild(top);
+    }
     if (ex.name && !(ex.sets || []).some(filled) && !(pickOpen && pickOpen.i === i) && !swapped(ex)) {
       const na = el("button", "nadispo", "⇄ Pas dispo ? Remplacer"); na.type = "button"; na.id = "na-" + i;
       na.onclick = () => { pickOpen = { i, mode: "rep", q: "", quick: true }; renderExercises("#pickq-" + i); };
@@ -2541,6 +2629,15 @@ sommeil: Somme</pre></li>
     }
     // Objectif du jour : en sèche on tient les séries de la dernière fois, après la sèche on les bat.
     const ln = el("p", "last");
+    if (!last && gymAt(cur) !== "tt" || (!last && gymsList().length > 1)) {
+      const nn2 = norm(ex.name); let o = null;
+      for (const k of pastDaysAll(cur)) { if (sameGym(k, cur)) continue; const e = (days[k].workout || []).find((x) => norm(x.name) === nn2 && (x.sets || []).some(work)); if (e) { o = { k, e }; break; } }
+      if (o) {
+        const og = gymById(gymIdOf(days[o.k])), b = bestOf(o.e), barE = BENCH_RE.test(nn2) && b && b.weighted;
+        const tot = barE ? Math.round((toKg(b.st.w, o.e.unit) + barKg(o.e.unit, og.id)) * 2) / 2 : null;
+        card.appendChild(el("p", "note othgym", "Pas encore fait ici. À " + og.name + " (" + fmtShort(o.k) + ") : " + setsText(o.e) + (tot ? " · meilleure ≈ " + show(tot) + " kg avec la barre" + (gymById(gymAt(cur)).unit === "lb" ? " (" + fmtN(Math.round(tot / LB / 5) * 5) + " lb)" : "") : "") + (tot ? ". Même barre partout : ce repère reste valable." : ". Machines différentes : prends ta charge au ressenti, cette séance servira de repère.")));
+      }
+    }
     if (last) {
       const ls = days[last.key] && days[last.key].session, other = ls && ls !== state.session ? ls + ", " : "";
       ln.append(PH[phaseAt(cur)].goal + " (" + other + fmtShort(last.key) + ") : "); ln.appendChild(el("b", null, setsText(last.ex)));
@@ -2550,7 +2647,7 @@ sommeil: Somme</pre></li>
       const oth = lastFor(ex.name, cur, state.session, ex.machine), any = lastFor(ex.name, cur, state.session, "*");
       ln.textContent = oth ? "En " + uName + " : pas encore de repère, ta séance du jour servira de base." + (plc.length ? "" : " Avant (" + fmtShort(oth.key) + ") : " + setsText(oth.ex) + ".") : any ? (ex.machine ? "Machine « " + ex.machine + " »" : "Machine habituelle") + " : pas encore de repère ici, ta séance du jour servira de base. Sur " + (any.ex.machine ? "« " + any.ex.machine + " »" : "la machine habituelle") + " (" + fmtShort(any.key) + ") : " + setsText(any.ex) + "." : "Première fois dans le carnet.";
     }
-    card.appendChild(ln);
+    if (!(card.querySelector(".othgym") && !last)) card.appendChild(ln);
     const dfi = defiFor(cur);
     if (dfi && dfi.s === state.session && norm(dfi.name) === nn && sameMach(ex, dfi.machine)) {
       const rw = recordW(ex.name, ex.machine, cur, unitTxt), u = uName, step = unitTxt === "lb" ? 5 : pl ? 1 : 2.5;
@@ -2558,7 +2655,7 @@ sommeil: Somme</pre></li>
       card.appendChild(el("p", "note defi" + (won ? " won" : ""), won ? "Défi record réussi : nouvelle charge record." : rw ? "Défi record " + (SET.defi === 14 ? "de la quinzaine" : "de la semaine") + " : dépasse ta charge record (" + show(rw.w) + " × " + rw.r + ", " + fmtShort(rw.k) + ") avec " + show(rw.w + step) + " " + u + " pour au moins 3 reps." : "Défi record : note ta meilleure série, elle servira de record à battre."));
     }
     if (dropping(bestsBefore(ex.name, cur, state.session, ex.machine, unitTxt).slice(0, 3))) card.appendChild(el("p", "note alert", "En baisse sur les 2 dernières séances. D'après ton plan, c'est le signal pour remonter de 200 kcal."));
-    if (nn.includes("developpe couche") && !pl) card.appendChild(el("p", "note", unitTxt === "lb" ? "Repère sèche : 185-200 lb sans la barre × 5-6 (105-110 kg avec la barre)." : "Repère sèche : 105-110 kg × 5-6."));
+    if (nn.includes("developpe couche") && !pl) card.appendChild(el("p", "note", gymById(gymAt(cur)).bar ? (unitTxt === "lb" ? "Repère sèche : 230-245 lb avec la barre × 5-6 (105-110 kg)." : "Repère sèche : 105-110 kg avec la barre × 5-6.") : unitTxt === "lb" ? "Repère sèche : 185-200 lb sans la barre × 5-6 (105-110 kg avec la barre)." : "Repère sèche : 105-110 kg × 5-6."));
     if (/gainage|planche/.test(nn)) card.appendChild(el("p", "note", "Reps = secondes tenues."));
     const lastWork = last ? last.ex.sets.filter(work) : [], lastWu = last ? last.ex.sets.filter((x) => filled(x) && x.wu) : [];
     const tUnit = last ? last.ex.unit || "kg" : unitTxt;
@@ -2620,6 +2717,18 @@ sommeil: Somme</pre></li>
     add.onclick = () => { const prev = ex.sets.slice().reverse().find((x) => !x.wu && (isNum(x.w) || isNum(x.r))) || ex.sets.slice().reverse().find((x) => isNum(x.w) || isNum(x.r));
       ex.sets.push(prev ? { w: n(prev.w), r: n(prev.r) } : { w: null, r: null }); queueSave(); renderExercises("#" + (prev ? "r-" : "w-") + i + "-" + (ex.sets.length - 1)); };
     foot.append(add, el("div", "stat")); card.appendChild(foot);
+    // note pour la prochaine fois
+    const nxOpen = !!ex.nx || nxEdit === i;
+    if (nxOpen) {
+      const lab = el("label", "f nxf"), inp = el("input"); inp.type = "text"; inp.id = "nx-" + i; inp.value = ex.nx || ""; inp.placeholder = "Ex. monter à 190, épaule qui tire…"; inp.autocomplete = "off"; inp.setAttribute("enterkeyhint", "done");
+      inp.addEventListener("input", () => { const v = inp.value.slice(0, 140); if (v.trim()) ex.nx = v; else delete ex.nx; queueSave(); });
+      inp.addEventListener("blur", () => { if (!ex.nx && nxEdit === i) { nxEdit = null; renderExercises(); } });
+      inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); inp.blur(); } });
+      lab.append(el("span", "lab", "📝 Note pour la prochaine fois"), inp); card.appendChild(lab);
+    } else {
+      const nb = el("button", "nxbtn", "📝 Note pour la prochaine fois"); nb.type = "button"; nb.id = "nxb-" + i;
+      nb.onclick = () => { nxEdit = i; renderExercises("#nx-" + i); }; card.appendChild(nb);
+    }
     paintStat(card, ex, last, true);
     return card;
   }
@@ -2675,7 +2784,7 @@ sommeil: Somme</pre></li>
     $("runKm").value = show(r.km); $("runMin").value = show(r.min); $("runSec").value = show(r.sec); $("runElev").value = show(r.elev);
     $("pace").textContent = paceOf(r) || "—";
     let lr = null;
-    for (const k of pastDays(cur)) { const x = days[k].run; if (x && isNum(x.km) && x.km > 0) { lr = { k, x }; break; } }
+    for (const k of pastDaysAll(cur)) { const x = days[k].run; if (x && isNum(x.km) && x.km > 0) { lr = { k, x }; break; } }
     $("lastrun").textContent = (lr ? "Dernière course (" + fmtShort(lr.k) + ") : " + show(lr.x.km) + " km" + (durTxt(lr.x) ? " en " + durTxt(lr.x) : "") + (paceOf(lr.x) ? ", " + paceOf(lr.x) : "") + ". " : "") + "Allure conseillée en sèche : 6:45-7:15 /km.";
   }
 
@@ -2707,7 +2816,7 @@ sommeil: Somme</pre></li>
   $("addcardio").onclick = () => {
     state.cardio = state.cardio || [];
     let tpl = state.cardio[state.cardio.length - 1];
-    if (!tpl) for (const k of pastDays(cur)) { const c = days[k].cardio; if (Array.isArray(c) && c.length) { tpl = c[c.length - 1]; break; } }
+    if (!tpl) for (const k of pastDaysAll(cur)) { const c = days[k].cardio; if (Array.isArray(c) && c.length) { tpl = c[c.length - 1]; break; } }
     state.cardio.push(tpl ? clone(tpl) : { type: "Tapis incliné", min: 30, speed: 5, incline: 15 });
     queueSave(); renderCardio();
     const t = $("cmin-" + (state.cardio.length - 1)); if (t) { t.focus(); try { t.select(); } catch (e) {} }
@@ -2882,7 +2991,7 @@ sommeil: Somme</pre></li>
   const gPhotos = (k) => (k === cur ? state.photos || [] : (days[k] && days[k].photos) || []);
   const gHas = (pose) => !!G && gPhotos(G.k).some((x) => poseOf(x) === pose);
   function prevPhoto(pose, before) { // la plus récente photo de cette pose, avant ce jour
-    for (const k of pastDays(before)) { const l = (days[k].photos || []).filter((p) => poseOf(p) === pose); if (l.length) return { k, id: l[l.length - 1].id }; }
+    for (const k of pastDaysAll(before)) { const l = (days[k].photos || []).filter((p) => poseOf(p) === pose); if (l.length) return { k, id: l[l.length - 1].id }; }
     return null;
   }
   const fadeVal = () => { const r = store.get("carnet-ghost"), v = Number(r); return r != null && isFinite(v) && v >= 0 && v <= 100 ? v : 50; };
@@ -3026,7 +3135,7 @@ sommeil: Somme</pre></li>
   // hors ligne n'écrase jamais une saisie plus récente du même champ faite ailleurs.
   const OUTBOX_KEY = "carnet-outbox", CACHE_KEY = "carnet-cache", MARK_KEY = "carnet-mark", HIDE_KEY = "carnet-hide", META = ["date", "updatedAt", "ft"];
   const FATAL = ["invalid_argument", "quota_exceeded", "revoked", "not_granted", "capability_disabled", "capability_removed", "transform_error"];
-  const SEND_WAIT = (typeof window.__sendWait === "number" && window.__sendWait) || 20000, APP_V = "v34";
+  const SEND_WAIT = (typeof window.__sendWait === "number" && window.__sendWait) || 20000, APP_V = "v35";
   let outbox = {}, srv = {}, sending = {}, serverSeen = false, bootSlow = false, failures = 0, blocked = null, lastOk = null, cacheAt = null, pumpT = null, cacheT = null;
   let late = {}, gone = {}, lsOK = true, fragile = false, staged = false, bootInfo = null, diagSent = false;
   const sstore = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); return true; } catch (e) { return false; } } };
@@ -3413,15 +3522,15 @@ sommeil: Somme</pre></li>
   function exHistory() {
     const sess = new Map(); // exercice -> types de séance où il apparaît avec des charges
     sortedKeys().forEach((k) => { const d = days[k]; (Array.isArray(d.workout) ? d.workout : []).forEach((ex) => {
-      const b = bestOf(ex), nn = progId(ex); if (!b || !b.weighted || !norm(ex.name)) return; if (!sess.has(nn)) sess.set(nn, new Set()); sess.get(nn).add(d.session || ""); }); });
+      const b = bestOf(ex), nn = progId(ex, d); if (!b || !b.weighted || !norm(ex.name)) return; if (!sess.has(nn)) sess.set(nn, new Set()); sess.get(nn).add(d.session || ""); }); });
     const map = new Map();
     sortedKeys().forEach((k) => {
       const d = days[k], w = d.workout; if (!Array.isArray(w)) return;
       w.forEach((ex) => {
-        const b = bestOf(ex), nn = progId(ex); if (!b || !b.weighted || !norm(ex.name)) return;
+        const b = bestOf(ex), nn = progId(ex, d); if (!b || !b.weighted || !norm(ex.name)) return;
         const split = sess.get(nn).size > 1, key = split ? nn + "|" + (d.session || "") : nn;
         let h = map.get(key); if (!h) { h = { name: ex.name, unit: ex.unit || "kg", pts: [] }; map.set(key, h); }
-        h.name = exLabel(ex) + (split && d.session ? " · " + d.session : ""); h.unit = ex.unit || "kg";
+        h.name = exLabel(ex) + (split && d.session ? " · " + d.session : "") + (gymIdOf(d) !== "tt" ? " · " + gymById(gymIdOf(d)).name : ""); h.unit = ex.unit || "kg";
         const prev = h.pts[h.pts.length - 1];
         if (prev && prev.k === k) { if (b.e > prev.e) Object.assign(prev, { e: b.e, st: b.st, u: ex.unit || "kg" }); }
         else h.pts.push({ k, e: b.e, st: b.st, u: ex.unit || "kg" });
@@ -3429,7 +3538,7 @@ sommeil: Somme</pre></li>
     });
     return map;
   }
-  let progAll = false;
+  let progAll = false, nxEdit = null;
   function renderProgress() {
     const map = exHistory(), list = [...map.entries()];
     $("progwrap").hidden = !list.length; $("progempty").hidden = !!list.length;
@@ -3483,7 +3592,7 @@ sommeil: Somme</pre></li>
       if (isPl(ex.unit) || !BENCH_RE.test(norm(ex.name)) || /unilat/.test(norm(ex.machine))) return;
       (ex.sets || []).filter(work).forEach((st) => {
         if (!isNum(st.w) || st.w <= 0) return;
-        const kg = toKg(st.w, ex.unit) + (ex.unit === "lb" ? 45 * LB : 20), e = kg * (1 + Math.min(15, st.r) / 30);
+        const kg = toKg(st.w, ex.unit) + barKg(ex.unit, gymIdOf(days[k])), e = kg * (1 + Math.min(15, st.r) / 30);
         if (!b || e > b.e) b = { e, k, st, u: ex.unit || "kg" };
       });
     }));
@@ -3668,11 +3777,11 @@ sommeil: Somme</pre></li>
     const bestBy = {}, beats = [];
     sortedKeys().forEach((k) => (Array.isArray(D(k).workout) ? D(k).workout : []).forEach((ex) => {
       const b = bestOf(ex); if (!b || !b.weighted) return;
-      const id = progId(ex), was = bestBy[id];
+      const id = progId(ex, D(k)), was = bestBy[id];
       if (!was || b.e > was.e + 0.05) { if (was && k.slice(0, 4) === String(Y)) beats.push({ k, ex, b, gain: ((b.e - was.e) / was.e) * 100 }); bestBy[id] = { e: b.e }; }
     }));
     r.prs = beats.length;
-    const lastBy = {}; beats.forEach((x) => { lastBy[progId(x.ex)] = x; });
+    const lastBy = {}; beats.forEach((x) => { lastBy[progId(x.ex, D(x.k))] = x; });
     r.prTop = Object.values(lastBy).sort((a, b) => b.gain - a.gain).slice(0, 3);
     r.bench = benchBest(Y + "-01-01", Y + "-12-31");
     // course
@@ -3842,9 +3951,9 @@ sommeil: Somme</pre></li>
       const BW = L.added ? bodyKg().kg : 0;
       (ex.sets || []).filter(work).forEach((st) => {
         const w = isNum(st.w) && st.w > 0 ? toKg(st.w, ex.unit) : L.added ? 0 : null; if (w == null) return;
-        const kg = w + (L.bar ? (ex.unit === "lb" ? 45 * LB : 20) : 0), f = 1 + Math.min(15, st.r) / 30; // développé couché noté sans la barre
-        const e = L.added ? (BW + kg) * f - BW : kg * f, key = L.id + "|" + norm(ex.machine);
-        const r = recs[key] || (recs[key] = { L, machine: ex.machine || "", best: null, beats: 0, n: 0 });
+        const gy = gymIdOf(days[k]), kg = w + (L.bar ? barKg(ex.unit, gy) : 0), f = 1 + Math.min(15, st.r) / 30; // barre ajoutée si notée sans (Trinidad)
+        const e = L.added ? (BW + kg) * f - BW : kg * f, key = L.id + "|" + norm(ex.machine) + (L.bar || gy === "tt" ? "" : "|" + gy); // barre libre : comparable partout ; machines : par salle
+        const r = recs[key] || (recs[key] = { L, machine: ex.machine || "", gym: L.bar ? "tt" : gy, best: null, beats: 0, n: 0 });
         if (!r.best || e > r.best.e + 0.05) { if (r.best) { r.beats++; if (k >= SECHE_START) nCut++; } r.best = { e, k, st, u: ex.unit || "kg" }; }
       });
     }));
@@ -3862,7 +3971,7 @@ sommeil: Somme</pre></li>
     $("trophysub").textContent = plural(rows.length, "record sur les gros exercices", "records sur les gros exercices") + (nCut ? " · " + nCut + " " + plural(nCut, "battu", "battus") + " depuis le " + fmtDM(SECHE_START) : "");
     const shown = trophyAll ? rows : rows.slice(0, 5);
     shown.forEach((r) => {
-      const row = el("div", "trophy"), mid = el("div"), b = r.best, name = r.L.nm + (r.machine ? " · " + r.machine : "");
+      const row = el("div", "trophy"), mid = el("div"), b = r.best, name = r.L.nm + (r.machine ? " · " + r.machine : "") + (r.gym && r.gym !== "tt" ? " · " + gymById(r.gym).name : "");
       const med = el("span", "medal" + (r.lvl >= 1 ? "" : " nomedal"), r.lvl >= 1 ? MEDAL[r.lvl] : "🏋️");
       row.appendChild(med);
       const lift = setLabel(b.st) + (isNum(b.st.w) ? " " + unitName(b.u) + (r.L.bar && b.u === "lb" ? " sans barre" : "") : "");
@@ -4329,7 +4438,7 @@ sommeil: Somme</pre></li>
       (Array.isArray(d.workout) ? d.workout : []).forEach((ex) => {
         const f = musclesOf(ex.name)[m]; if (!f) return;
         const b = bestOf(ex); if (!b) return;
-        const nn = progId(ex); let g = groups.get(nn);
+        const nn = progId(ex, d); let g = groups.get(nn);
         if (!g) { if (k < from) return; g = { nn, name: exLabel(ex), f, occ: [] }; groups.set(nn, g); }
         g.occ.push({ k, ex, b, s: d.session || "" });
       });
@@ -4841,6 +4950,12 @@ sommeil: Somme</pre></li>
       const A = {}; Object.keys(o.alias).slice(0, 200).forEach((k) => { const v = o.alias[k]; if (v && typeof v.to === "string" && v.to.trim() && norm(k) && norm(k) !== norm(v.to)) A[norm(k)] = { to: v.to.trim(), m: typeof v.m === "string" ? v.m : "" }; });
       if (Object.keys(A).length) out.alias = A;
     }
+    if (Array.isArray(o.gyms)) {
+      const G = o.gyms.filter((x) => x && typeof x.id === "string" && /^[a-z0-9]{1,20}$/.test(x.id) && typeof x.name === "string" && x.name.trim()).slice(0, 12)
+        .map((x) => ({ id: x.id, name: x.name.trim().slice(0, 40), bar: !!x.bar, unit: ["kg", "lb"].includes(x.unit) ? x.unit : "kg" }));
+      if (G.length) out.gyms = G;
+    }
+    if (typeof o.gym === "string" && /^[a-z0-9]{1,20}$/.test(o.gym)) out.gym = o.gym;
     if (o.link && typeof o.link === "object") {
       const L = {}; Object.keys(o.link).slice(0, 300).forEach((k) => { if (typeof o.link[k] === "boolean" && k.trim()) L[k] = o.link[k]; });
       if (Object.keys(L).length) out.link = L;
