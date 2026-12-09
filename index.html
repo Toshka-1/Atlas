@@ -1522,8 +1522,18 @@ sommeil: Somme</pre></li>
   const machN = (name, machine) => (norm(machine) === norm(name) ? "" : norm(machine)); // « Leg curl allongé » sur la machine « Leg curl allongé » = la machine habituelle
   const sameMach = (e, machine) => machine === "*" || machN(e.name, e.machine) === machN(e.name, machine);
   const exId = (e) => norm(e.name) + (machN(e.name, e.machine) ? "|m:" + machN(e.name, e.machine) : "");
-  const progId = (e, dd) => exId(e) + (isPl(e.unit) ? "|pl" : "") + (dd && gymIdOf(dd) !== "tt" ? "|g:" + gymIdOf(dd) : ""); // courbe à part pour les plaques et pour chaque salle
+  const progId = (e, dd) => exId(e) + (isOld(dd, e) ? "|av" : "") + (isPl(e.unit) ? "|pl" : "") + (dd && gymIdOf(dd) !== "tt" ? "|g:" + gymIdOf(dd) : ""); // courbe à part pour les plaques et pour chaque salle
   const exLabel = (e) => e.name + (e.machine ? " · " + e.machine : "");
+  // « Nouvelle façon de faire » (demandé le 9 déc : triceps passés au-dessus de la tête) : pour cet exercice dans cette séance,
+  // les fois d'avant la date (settings.since) ne servent plus de repère ni de record, et ont leur propre courbe. Rien n'est effacé.
+  const sinceKey = (session, name, machine) => (session || "") + "|" + linkKey(name, machine);
+  const sinceOf = (session, name, machine) => { const v = (SET.since || {})[sinceKey(session, name, machine)]; return typeof v === "string" ? v : null; };
+  const isOld = (dd, e) => { const k = dd && dd.date, s = dd && sinceOf(dd.session, e.name, e.machine); return !!(s && k && k < s); };
+  function setSince(session, name, machine, v) {
+    const next = clone(SET), S = Object.assign({}, next.since || {}), k = sinceKey(session, name, machine);
+    if (v) S[k] = v; else delete S[k];
+    next.since = S; next.updatedAt = new Date().toISOString(); applySettings(next);
+  }
   // Même exercice dans deux séances (abdos de Push 1 et Push 2, leg curl des deux Jambes) : demandé le 7 déc.
   // Relié automatiquement quand les charges se ressemblent (à 12 % près, ou sans charge des deux côtés) :
   // la dernière fois, toutes séances confondues, sert alors de repère. Charges différentes (militaire 180 lb en Push 1,
@@ -1537,7 +1547,7 @@ sommeil: Somme</pre></li>
     for (const k of pastDays(before)) {
       if (mine && r.other) break;
       const dd = days[k], w = dd.workout; if (!Array.isArray(w)) continue;
-      const e = w.find((x) => norm(x.name) === nn && sameMach(x, machine) && (unit === undefined || sameFam(x.unit, unit)) && (x.sets || []).some(work)); if (!e) continue;
+      const e = w.find((x) => norm(x.name) === nn && sameMach(x, machine) && (unit === undefined || sameFam(x.unit, unit)) && !isOld(dd, x) && (x.sets || []).some(work)); if (!e) continue;
       if (dd.session === session) { if (!mine) mine = e; } else if (!r.other && dd.session) r.other = { e, k, s: dd.session };
     }
     if (mine && r.other) {
@@ -1560,7 +1570,7 @@ sommeil: Somme</pre></li>
     const find = (strict) => {
       for (const k of pastDays(before)) {
         const d = days[k], w = d.workout; if (!Array.isArray(w) || (strict && !sameSess(d, session))) continue;
-        const ex = w.find((e) => norm(e.name) === nn && sameMach(e, machine) && (unit === undefined || sameFam(e.unit, unit)) && (e.sets || []).some(work));
+        const ex = w.find((e) => norm(e.name) === nn && sameMach(e, machine) && (unit === undefined || sameFam(e.unit, unit)) && !isOld(d, e) && (e.sets || []).some(work));
         if (ex) return { key: k, ex };
       }
       return null;
@@ -1574,7 +1584,7 @@ sommeil: Somme</pre></li>
       const out = [];
       for (const k of pastDays(before)) {
         const d = days[k], w = d.workout; if (!Array.isArray(w) || (strict && !sameSess(d, session))) continue;
-        let b = null; w.filter((e) => norm(e.name) === nn && sameMach(e, machine) && (unit === undefined || sameFam(e.unit, unit))).forEach((e) => { const x = bestOf(e); if (x && x.weighted && (b == null || x.e > b)) b = x.e; });
+        let b = null; w.filter((e) => norm(e.name) === nn && sameMach(e, machine) && (unit === undefined || sameFam(e.unit, unit)) && !isOld(d, e)).forEach((e) => { const x = bestOf(e); if (x && x.weighted && (b == null || x.e > b)) b = x.e; });
         if (b != null) out.push(b);
       }
       return out;
@@ -2515,7 +2525,7 @@ sommeil: Somme</pre></li>
     for (const k of pastDays(before)) {
       if (own && days[k].session !== session) continue;
       (Array.isArray(days[k].workout) ? days[k].workout : []).forEach((e) => {
-        if (norm(e.name) !== nn || !sameMach(e, machine) || !sameFam(e.unit, unit)) return;
+        if (norm(e.name) !== nn || !sameMach(e, machine) || !sameFam(e.unit, unit) || isOld(days[k], e)) return;
         const t = topSet(e); if (!t) return;
         if (!best || heavier(t, best.st)) best = { st: t, k, u: e.unit || "kg" };
       });
@@ -2593,6 +2603,16 @@ sommeil: Somme</pre></li>
       ned.appendChild(lk);
     }
     ned.appendChild(el("p", "hint", "Autre machine pour le même exercice : ses charges sont comparées à part, la tendance n'est pas cassée."));
+    { const sv = state.session && norm(ex.name) ? sinceOf(state.session, ex.name, ex.machine) : null;
+      if (state.session && norm(ex.name)) {
+        const nb = el("div", "linkbox");
+        if (sv) { nb.appendChild(el("p", null, "Nouvelle façon de faire depuis le " + fmtDMY(sv) + " : les fois d'avant ne comptent plus pour le repère ni le record."));
+          const u = el("button", "linkish2", "Annuler"); u.type = "button"; u.id = "since-x-" + i; u.onclick = () => { setSince(state.session, ex.name, ex.machine, null); renderExercises(); const c = $("cfg-" + i); if (c) c.click(); }; nb.appendChild(u); }
+        else { const b = el("button", "linkish2", "↻ Nouvelle façon de faire (repartir de zéro)"); b.type = "button"; b.id = "since-" + i;
+          b.onclick = () => { setSince(state.session, ex.name, ex.machine, cur); renderExercises(); const c = $("cfg-" + i); if (c) c.click(); toast("Repères remis à zéro pour " + ex.name + ". L'ancien historique reste dans ta progression."); };
+          nb.append(b, el("p", "hint", "Exercice fait autrement (au-dessus de la tête, autre prise) : les fois d'avant ne servent plus de repère. Rien n'est effacé.")); }
+        ned.appendChild(nb);
+      } }
     const swb = el("div", "swbtns"), b1 = el("button", "linkish2", "⇄ Remplacer par un exercice déjà fait"), b2 = el("button", "linkish2", "🔗 C'est le même exercice qu'un autre nom");
     b1.type = "button"; b2.type = "button"; b1.id = "swr-" + i; b2.id = "swl-" + i;
     b1.onclick = () => { pickOpen = pickOpen && pickOpen.i === i && pickOpen.mode === "rep" ? null : { i, mode: "rep", q: "" }; renderExercises("#pickq-" + i); };
@@ -3143,7 +3163,7 @@ sommeil: Somme</pre></li>
   // hors ligne n'écrase jamais une saisie plus récente du même champ faite ailleurs.
   const OUTBOX_KEY = "carnet-outbox", CACHE_KEY = "carnet-cache", MARK_KEY = "carnet-mark", HIDE_KEY = "carnet-hide", META = ["date", "updatedAt", "ft"];
   const FATAL = ["invalid_argument", "quota_exceeded", "revoked", "not_granted", "capability_disabled", "capability_removed", "transform_error"];
-  const SEND_WAIT = (typeof window.__sendWait === "number" && window.__sendWait) || 20000, APP_V = "v36";
+  const SEND_WAIT = (typeof window.__sendWait === "number" && window.__sendWait) || 20000, APP_V = "v37";
   let outbox = {}, srv = {}, sending = {}, serverSeen = false, bootSlow = false, failures = 0, blocked = null, lastOk = null, cacheAt = null, pumpT = null, cacheT = null;
   let late = {}, gone = {}, lsOK = true, fragile = false, staged = false, bootInfo = null, diagSent = false;
   const sstore = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); return true; } catch (e) { return false; } } };
@@ -3538,7 +3558,7 @@ sommeil: Somme</pre></li>
         const b = bestOf(ex), nn = progId(ex, d); if (!b || !b.weighted || !norm(ex.name)) return;
         const split = sess.get(nn).size > 1, key = split ? nn + "|" + (d.session || "") : nn;
         let h = map.get(key); if (!h) { h = { name: ex.name, unit: ex.unit || "kg", pts: [] }; map.set(key, h); }
-        h.name = exLabel(ex) + (split && d.session ? " · " + d.session : "") + (gymIdOf(d) !== "tt" ? " · " + gymById(gymIdOf(d)).name : ""); h.unit = ex.unit || "kg";
+        h.name = exLabel(ex) + (isOld(d, ex) ? " (avant)" : "") + (split && d.session ? " · " + d.session : "") + (gymIdOf(d) !== "tt" ? " · " + gymById(gymIdOf(d)).name : ""); h.unit = ex.unit || "kg";
         const prev = h.pts[h.pts.length - 1];
         if (prev && prev.k === k) { if (b.e > prev.e) Object.assign(prev, { e: b.e, st: b.st, u: ex.unit || "kg" }); }
         else h.pts.push({ k, e: b.e, st: b.st, u: ex.unit || "kg" });
@@ -4967,6 +4987,10 @@ sommeil: Somme</pre></li>
     if (o.link && typeof o.link === "object") {
       const L = {}; Object.keys(o.link).slice(0, 300).forEach((k) => { if (typeof o.link[k] === "boolean" && k.trim()) L[k] = o.link[k]; });
       if (Object.keys(L).length) out.link = L;
+    }
+    if (o.since && typeof o.since === "object") {
+      const S = {}; Object.keys(o.since).slice(0, 300).forEach((k) => { const v = o.since[k]; if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && k.trim()) S[k] = v; });
+      if (Object.keys(S).length) out.since = S;
     }
     if (typeof o.updatedAt === "string") out.updatedAt = o.updatedAt;
     return out;
