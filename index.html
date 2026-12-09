@@ -1590,8 +1590,8 @@ sommeil: Somme</pre></li>
     const nn = norm(ex.name), ok = nn && !st.wu && isNum(st.w) && st.w > 0 && isNum(st.r) && st.r > 0;
     let pr = false, prev = null;
     if (ok) {
-      const unit = ex.unit || "kg", bs = bestsBefore(ex.name, cur, undefined, ex.machine, unit);
-      if (bs.length) { prev = Math.max.apply(null, bs); pr = toKg(st.w, unit) * (1 + st.r / 30) > prev + 0.05; }
+      const unit = ex.unit || "kg", rr = recordFor(ex.name, ex.machine, unit, cur, state.session);
+      if (rr) { prev = rr.st; pr = heavier(st, rr.st); }
     }
     row.classList.toggle("pr", pr);
     const sn = row.querySelector(".sn"); if (sn) sn.title = pr ? "Nouveau record" : "";
@@ -1608,7 +1608,7 @@ sommeil: Somme</pre></li>
   const TOL = 2.5;
   const dropping = (bs) => bs.length >= 3 && bs[0] < bs[1] * (1 - TOL / 100) && bs[1] < bs[2] * (1 - TOL / 100);
   function trend(d) { return Math.abs(d) < TOL ? { txt: "✓ Maintenu", cls: "keep", pill: "good" } : d > 0 ? { txt: "▲ +" + fmtN(d, 1) + " %", cls: "up", pill: "up" } : { txt: "▼ −" + fmtN(-d, 1) + " %", cls: "warnt", pill: "warn" }; }
-  function isRecord(ex) { const b = bestOf(ex); if (!b || !b.weighted) return false; const pb = bestsBefore(ex.name, cur, state.session, ex.machine, ex.unit || "kg"); return pb.length > 0 && b.e > Math.max(...pb) + 0.05; }
+  function isRecord(ex) { const t = topSet(ex); if (!t || !(isNum(t.w) && t.w > 0)) return false; const rc = recordFor(ex.name, ex.machine, ex.unit || "kg", cur, state.session); return !!rc && heavier(t, rc.st); }
   function workoutStats() {
     let sets = 0, kg = 0, rec = 0;
     (state.workout || []).forEach((ex) => { sets += (ex.sets || []).filter(work).length; kg += volKg(ex); if (isRecord(ex)) rec++; });
@@ -2506,13 +2506,21 @@ sommeil: Somme</pre></li>
   }
 
   // Record de tous les temps au-dessus de chaque exercice (même salle, même machine, même famille d'unité) et note laissée la dernière fois.
-  function recordFor(name, machine, unit, before) {
+  // Record (demandé le 9 déc) : la charge la plus lourde, puis le plus de reps à cette charge. 200×6 bat 190×8.
+  const heavier = (a, b) => (isNum(a.w) && a.w > 0 ? (!(isNum(b.w) && b.w > 0) || a.w > b.w || (a.w === b.w && a.r > b.r)) : !(isNum(b.w) && b.w > 0) && a.r > b.r);
+  function topSet(e) { let t = null; (e.sets || []).filter(work).forEach((st) => { if (!t || heavier(st, t)) t = st; }); return t; }
+  function recordFor(name, machine, unit, before, session) {
     const nn = norm(name); let best = null; if (!nn) return null;
-    for (const k of pastDays(before)) (Array.isArray(days[k].workout) ? days[k].workout : []).forEach((e) => {
-      if (norm(e.name) !== nn || !sameMach(e, machine) || !sameFam(e.unit, unit)) return;
-      const b = bestOf(e); if (!b) return;
-      if (!best || (b.weighted && !best.b.weighted) || (b.weighted === best.b.weighted && b.e > best.b.e + 0.01)) best = { b, k, u: e.unit || "kg" };
-    });
+    const own = session && !linkedAcross(name, before, session, machine, unit); // configuration propre à cette séance (militaire Push 1 ≠ Push 2)
+    for (const k of pastDays(before)) {
+      if (own && days[k].session !== session) continue;
+      (Array.isArray(days[k].workout) ? days[k].workout : []).forEach((e) => {
+        if (norm(e.name) !== nn || !sameMach(e, machine) || !sameFam(e.unit, unit)) return;
+        const t = topSet(e); if (!t) return;
+        if (!best || heavier(t, best.st)) best = { st: t, k, u: e.unit || "kg" };
+      });
+    }
+    if (own && !best) return recordFor(name, machine, unit, before); // jamais faite dans cette séance : toutes séances
     return best;
   }
   function lastNote(name, before) {
@@ -2549,10 +2557,10 @@ sommeil: Somme</pre></li>
     del.onclick = () => { const removed = state.workout.splice(i, 1)[0]; queueSave(); renderExercises();
       toast((removed.name || "Exercice") + " retiré", () => { state.workout.splice(i, 0, removed); queueSave(); renderExercises(); }); };
     head.append(name, cfg, unit, del); card.appendChild(head);
-    const rc = recordFor(ex.name, ex.machine, unitTxt, cur), lnx = lastNote(ex.name, cur);
+    const rc = recordFor(ex.name, ex.machine, unitTxt, cur, state.session), lnx = lastNote(ex.name, cur);
     if (rc || lnx) {
       const top = el("div", "extop");
-      if (rc) top.appendChild(el("span", "exrec", "🏆 Record : " + (rc.b.weighted ? setLabel(rc.b.st) + " " + (isPl(rc.u) ? "plaques" : rc.u) : rc.b.st.r + " reps") + " · " + fmtDMY(rc.k)));
+      if (rc) top.appendChild(el("span", "exrec", "🏆 Record : " + (isNum(rc.st.w) && rc.st.w > 0 ? setLabel(rc.st) + " " + (isPl(rc.u) ? "plaques" : rc.u) : rc.st.r + " reps") + " · " + fmtDMY(rc.k)));
       if (lnx) top.appendChild(el("span", "exnx", "📝 " + fmtShort(lnx.k) + " : " + lnx.t));
       card.appendChild(top);
     }
@@ -2563,8 +2571,8 @@ sommeil: Somme</pre></li>
     }
     // Machine et réglage (siège, cran, prise) : repris automatiquement de la dernière fois sur cette machine.
     const note = ex.note !== undefined ? ex.note : noteFor(ex.name, cur, ex.machine);
-    const nl = el("button", "setg"); nl.type = "button"; nl.id = "setg-" + i; nl.hidden = !note && !ex.machine;
-    const nlTxt = [ex.machine ? "Machine : " + ex.machine : "", note || ""].filter(Boolean).join(" · ");
+    const nl = el("button", "setg"); nl.type = "button"; nl.id = "setg-" + i; nl.hidden = !note && !ex.machine && !machinesFor(ex.name).length;
+    const nlTxt = [ex.machine ? "Machine : " + ex.machine : "Machine habituelle", note || ""].filter(Boolean).join(" · ") + " ▾";
     nl.append(ico("sliders"), document.createTextNode(nlTxt)); nl.setAttribute("aria-label", nlTxt + ". Toucher pour modifier");
     const ned = el("div", "setged"); ned.hidden = true;
     const mdl = el("datalist"); mdl.id = "mach-" + i; machinesFor(ex.name).forEach((m) => { const o = document.createElement("option"); o.value = m; mdl.appendChild(o); });
@@ -2596,7 +2604,7 @@ sommeil: Somme</pre></li>
     nin.addEventListener("input", () => { ex.note = nin.value.trim(); queueSave(); });
     [min, nin].forEach((x) => x.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === "Escape") { e.preventDefault(); if (x === min && e.key === "Enter") nin.focus(); else renderExercises(); } }));
     nok.onclick = () => renderExercises();
-    cfg.onclick = () => (ned.hidden ? openEd() : renderExercises());
+    cfg.onclick = () => { if (pickOpen && pickOpen.i === i) { pickOpen = null; renderExercises(); const c = $("cfg-" + i); if (c) c.click(); return; } ned.hidden ? openEd() : renderExercises(); };
     nl.onclick = openEd;
     card.append(nl, ned);
     if (pickOpen && pickOpen.i === i) { min.value = ex.machine || ""; nin.value = ex.note !== undefined ? ex.note : note; nl.hidden = true; ned.hidden = false; ned.classList.toggle("quick", !!pickOpen.quick); ned.appendChild(exPicker(ex, i)); }
@@ -3135,7 +3143,7 @@ sommeil: Somme</pre></li>
   // hors ligne n'écrase jamais une saisie plus récente du même champ faite ailleurs.
   const OUTBOX_KEY = "carnet-outbox", CACHE_KEY = "carnet-cache", MARK_KEY = "carnet-mark", HIDE_KEY = "carnet-hide", META = ["date", "updatedAt", "ft"];
   const FATAL = ["invalid_argument", "quota_exceeded", "revoked", "not_granted", "capability_disabled", "capability_removed", "transform_error"];
-  const SEND_WAIT = (typeof window.__sendWait === "number" && window.__sendWait) || 20000, APP_V = "v35";
+  const SEND_WAIT = (typeof window.__sendWait === "number" && window.__sendWait) || 20000, APP_V = "v36";
   let outbox = {}, srv = {}, sending = {}, serverSeen = false, bootSlow = false, failures = 0, blocked = null, lastOk = null, cacheAt = null, pumpT = null, cacheT = null;
   let late = {}, gone = {}, lsOK = true, fragile = false, staged = false, bootInfo = null, diagSent = false;
   const sstore = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); return true; } catch (e) { return false; } } };
