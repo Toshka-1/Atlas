@@ -1520,8 +1520,18 @@ sommeil: Somme</pre></li>
   const sameSess = (d, session) => !session || d.session === session;
   // Une autre machine pour le même exercice (autre presse, autre poulie) a ses propres charges : on ne compare qu'à la même machine.
   const machN = (name, machine) => (norm(machine) === norm(name) ? "" : norm(machine)); // « Leg curl allongé » sur la machine « Leg curl allongé » = la machine habituelle
-  const sameMach = (e, machine) => machine === "*" || machN(e.name, e.machine) === machN(e.name, machine);
-  const exId = (e) => norm(e.name) + (machN(e.name, e.machine) ? "|m:" + machN(e.name, e.machine) : "");
+  // Petit changement (demandé le 10 déc) : une autre machine peut être déclarée « mêmes charges que l'habituelle » (settings.mlink) :
+  // elle garde alors le repère, le record et la courbe de l'habituelle au lieu de repartir de zéro.
+  const mlinked = (name, m) => !!m && (SET.mlink || {})[norm(name) + "|" + m] === true;
+  const machC = (name, machine) => { const m = machN(name, machine); return mlinked(name, m) ? "" : m; };
+  function setMlink(name, machine, v) {
+    const m = machN(name, machine); if (!m) return;
+    const next = clone(SET), L = Object.assign({}, next.mlink || {}), k = norm(name) + "|" + m;
+    if (v) L[k] = true; else delete L[k];
+    next.mlink = L; next.updatedAt = new Date().toISOString(); applySettings(next);
+  }
+  const sameMach = (e, machine) => machine === "*" || machC(e.name, e.machine) === machC(e.name, machine);
+  const exId = (e) => norm(e.name) + (machC(e.name, e.machine) ? "|m:" + machC(e.name, e.machine) : "");
   const progId = (e, dd) => exId(e) + (isOld(dd, e) ? "|av" : "") + (isPl(e.unit) ? "|pl" : "") + (dd && gymIdOf(dd) !== "tt" ? "|g:" + gymIdOf(dd) : ""); // courbe à part pour les plaques et pour chaque salle
   const exLabel = (e) => e.name + (e.machine ? " · " + e.machine : "");
   // « Nouvelle façon de faire » (demandé le 9 déc : triceps passés au-dessus de la tête) : pour cet exercice dans cette séance,
@@ -1539,7 +1549,7 @@ sommeil: Somme</pre></li>
   // la dernière fois, toutes séances confondues, sert alors de repère. Charges différentes (militaire 180 lb en Push 1,
   // 137,5 lb en Push 2) : chaque séance garde le sien. Antoine peut forcer l'un ou l'autre (settings.link).
   const LINK_TOL = 0.12;
-  const linkKey = (name, machine) => norm(name) + (machN(name, machine) ? "|" + machN(name, machine) : "");
+  const linkKey = (name, machine) => norm(name) + (machC(name, machine) ? "|" + machC(name, machine) : "");
   function linkInfo(name, before, session, machine, unit) {
     const r = { auto: false, linked: false, other: null, forced: null };
     if (!session || machine === "*" || !norm(name)) return r;
@@ -1726,7 +1736,10 @@ sommeil: Somme</pre></li>
       if (b && b.weighted) { const bs = bestsBefore(ex.name, cur, s, ex.machine, unit); prev = bs.length ? bs[0] : null; }
       else { const l = lastFor(ex.name, cur, s, ex.machine, unit); if (l) { const pb = bestOf(l.ex); if (pb && !pb.weighted) prev = pb.e; } }
       let cls = "first", txt = "1re fois";
-      if (b && prev) { const dd = ((b.e - prev) / prev) * 100; if (Math.abs(dd) < TOL || (!b.weighted && Math.abs(b.e - prev) <= Math.max(1, prev * 0.1))) { cls = "keep"; txt = "✓ tenu"; } else if (dd > 0) { cls = "up"; txt = "▲ +" + fmtN(dd, 1) + " %"; } else { cls = "down"; txt = "▼ −" + fmtN(-dd, 1) + " %"; } }
+      const lw = b && b.weighted ? lastFor(ex.name, cur, s, ex.machine, unit) : null, t1 = topSet(ex), t0 = lw && topSet(lw.ex);
+      const heavy = t1 && t0 && isNum(t1.w) && isNum(t0.w) && t0.w > 0 && toKg(t1.w, unit) > toKg(t0.w, lw.ex.unit || "kg") + 0.05 && t1.r >= 3;
+      if (heavy) { cls = "up"; txt = "▲ +" + show(t1.w - t0.w) + " " + (isPl(unit) ? "pl." : unit); }
+      else if (b && prev) { const dd = ((b.e - prev) / prev) * 100; if (Math.abs(dd) < TOL || (!b.weighted && Math.abs(b.e - prev) <= Math.max(1, prev * 0.1))) { cls = "keep"; txt = "✓ tenu"; } else if (dd > 0) { cls = "up"; txt = "▲ +" + fmtN(dd, 1) + " %"; } else { cls = "down"; txt = "▼ −" + fmtN(-dd, 1) + " %"; } }
       cnt[cls].push(ex.name);
       const li = el("li"), nm = el("div");
       nm.append(el("b", null, exLabel(ex)), el("span", null, b ? (b.weighted ? "meilleure " + setLabel(b.st) + (isPl(unit) ? " plaques" : " " + unit) : b.st.r + " reps") : ""));
@@ -2273,6 +2286,7 @@ sommeil: Somme</pre></li>
     if (!a) return st.r > tgt.r + 1 ? "up" : st.r >= tgt.r - 1 ? "ok" : "low";
     const wa = toKg(st.w, unit), wb = toKg(tgt.w, tUnit);
     if (Math.abs(wa - wb) < 0.05) return st.r > tgt.r ? "up" : st.r >= tgt.r - 1 ? "ok" : "low";
+    if (wa > wb && st.r >= 3) return "up"; // plus lourd que la dernière fois (10 déc : 380×9 après 360×15 = progrès)
     const d = ((wa * (1 + st.r / 30)) / (wb * (1 + tgt.r / 30)) - 1) * 100;
     return d > TOL ? "up" : d >= -TOL ? "ok" : "low";
   }
@@ -2307,7 +2321,7 @@ sommeil: Somme</pre></li>
       const l = lastAny(ex.name, m), b = el("button", "chip mchip"); b.type = "button";
       b.setAttribute("aria-pressed", String(norm(m) === norm(ex.machine)));
       b.append(el("b", null, m || "Habituelle"), el("span", null, l ? fmtShort(l.k) + " · " + setsText(l.ex) : "pas de série"));
-      b.onclick = () => { if (m) ex.machine = m; else delete ex.machine; delete ex.note; if (!swapped(ex)) delete ex.keep; queueSave(); renderExercises("#cfg-" + i); };
+      b.onclick = () => { if (m) ex.machine = m; else delete ex.machine; delete ex.note; if (!swapped(ex)) delete ex.keep; queueSave(); renderExercises(); const c = $("cfg-" + i); if (c) c.click(); };
       row.appendChild(b);
     });
     box.appendChild(row); return box;
@@ -2588,8 +2602,8 @@ sommeil: Somme</pre></li>
     const mdl = el("datalist"); mdl.id = "mach-" + i; machinesFor(ex.name).forEach((m) => { const o = document.createElement("option"); o.value = m; mdl.appendChild(o); });
     const mlab = el("label", "f"), min = el("input"); min.type = "text"; min.id = "mach-in-" + i; min.placeholder = "Habituelle"; min.autocomplete = "off"; min.setAttribute("list", mdl.id); min.setAttribute("enterkeyhint", "next");
     mlab.append(el("span", "lab", "Machine"), min);
-    const nlab = el("label", "f"), nin = el("input"); nin.type = "text"; nin.id = "note-" + i; nin.placeholder = "Siège 4, cran 3, prise neutre…"; nin.autocomplete = "off"; nin.setAttribute("enterkeyhint", "done");
-    nlab.append(el("span", "lab", "Réglage"), nin);
+    const nlab = el("label", "f"), nin = el("input"); nin.type = "text"; nin.id = "note-" + i; nin.placeholder = "Siège 4, prise serrée, tempo lent…"; nin.autocomplete = "off"; nin.setAttribute("enterkeyhint", "done");
+    nlab.append(el("span", "lab", "Réglage ou détail"), nin);
     const nok = el("button", "btn ghost", "OK"); nok.type = "button";
     const mch = machineChips(ex, i);
     ned.append(mch, mlab, nlab, nok, mdl);
@@ -2602,7 +2616,16 @@ sommeil: Somme</pre></li>
       lk.appendChild(el("p", "hint", LI.linked ? "Le repère est ta dernière fois, quelle que soit la séance." : "Chaque séance garde son propre repère."));
       ned.appendChild(lk);
     }
-    ned.appendChild(el("p", "hint", "Autre machine pour le même exercice : ses charges sont comparées à part, la tendance n'est pas cassée."));
+    if (machN(ex.name, ex.machine)) {
+      const mb = el("div", "linkbox"), sg2 = el("div", "seg"), ml = mlinked(ex.name, machN(ex.name, ex.machine));
+      sg2.setAttribute("role", "group"); sg2.setAttribute("aria-label", "Charges sur " + ex.machine);
+      mb.appendChild(el("p", null, "Sur « " + ex.machine + " », les charges sont :"));
+      [["Comme l'habituelle", true], ["À part", false]].forEach(([t, v]) => { const b = el("button", null, t); b.type = "button"; b.id = "ml-" + (v ? "y" : "n") + "-" + i; b.setAttribute("aria-pressed", String(ml === v));
+        b.onclick = () => { setMlink(ex.name, ex.machine, v); renderExercises(); const c = $("cfg-" + i); if (c) c.click(); const f = $("ml-" + (v ? "y" : "n") + "-" + i); if (f) f.focus(); }; sg2.appendChild(b); });
+      mb.appendChild(sg2);
+      mb.appendChild(el("p", "hint", ml ? "Petit changement : repère, record et courbe de l'habituelle continuent." : "Machine vraiment différente : elle a son propre repère et son record."));
+      ned.appendChild(mb);
+    } else ned.appendChild(el("p", "hint", "Autre machine ou petit détail (prise, poulie, tempo) : choisis-la ci-dessus, puis dis si les charges sont comparables. Le réglage, lui, ne change jamais la comparaison."));
     { const sv = state.session && norm(ex.name) ? sinceOf(state.session, ex.name, ex.machine) : null;
       if (state.session && norm(ex.name)) {
         const nb = el("div", "linkbox");
@@ -2620,7 +2643,7 @@ sommeil: Somme</pre></li>
     swb.append(b1, b2); ned.appendChild(swb);
     const openEd = () => { min.value = ex.machine || ""; nin.value = ex.note !== undefined ? ex.note : note; nl.hidden = true; ned.hidden = false; (ex.machine || note ? nin : min).focus(); };
     min.addEventListener("input", () => { const v = min.value.trim(); if (v) ex.machine = v; else delete ex.machine; queueSave(); });
-    min.addEventListener("change", () => { if (!swapped(ex)) delete ex.keep; delete ex.note; queueSave(); });
+    min.addEventListener("change", () => { if (!swapped(ex)) delete ex.keep; delete ex.note; queueSave(); renderExercises(); const c = $("cfg-" + i); if (c) c.click(); });
     nin.addEventListener("input", () => { ex.note = nin.value.trim(); queueSave(); });
     [min, nin].forEach((x) => x.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === "Escape") { e.preventDefault(); if (x === min && e.key === "Enter") nin.focus(); else renderExercises(); } }));
     nok.onclick = () => renderExercises();
@@ -2674,6 +2697,11 @@ sommeil: Somme</pre></li>
     } else {
       const oth = lastFor(ex.name, cur, state.session, ex.machine), any = lastFor(ex.name, cur, state.session, "*");
       ln.textContent = oth ? "En " + uName + " : pas encore de repère, ta séance du jour servira de base." + (plc.length ? "" : " Avant (" + fmtShort(oth.key) + ") : " + setsText(oth.ex) + ".") : any ? (ex.machine ? "Machine « " + ex.machine + " »" : "Machine habituelle") + " : pas encore de repère ici, ta séance du jour servira de base. Sur " + (any.ex.machine ? "« " + any.ex.machine + " »" : "la machine habituelle") + " (" + fmtShort(any.key) + ") : " + setsText(any.ex) + "." : "Première fois dans le carnet.";
+    }
+    if (!last && machN(ex.name, ex.machine) && lastFor(ex.name, cur, state.session, "")) {
+      const mq = el("button", "linkish2", "Petit changement ? Garder le repère habituel"); mq.type = "button"; mq.id = "mlq-" + i;
+      mq.onclick = () => { setMlink(ex.name, ex.machine, true); renderExercises(); toast("« " + ex.machine + " » comptée comme l'habituelle pour " + ex.name + "."); };
+      ln.append(" "); ln.appendChild(mq);
     }
     if (!(card.querySelector(".othgym") && !last)) card.appendChild(ln);
     const dfi = defiFor(cur);
@@ -3163,7 +3191,7 @@ sommeil: Somme</pre></li>
   // hors ligne n'écrase jamais une saisie plus récente du même champ faite ailleurs.
   const OUTBOX_KEY = "carnet-outbox", CACHE_KEY = "carnet-cache", MARK_KEY = "carnet-mark", HIDE_KEY = "carnet-hide", META = ["date", "updatedAt", "ft"];
   const FATAL = ["invalid_argument", "quota_exceeded", "revoked", "not_granted", "capability_disabled", "capability_removed", "transform_error"];
-  const SEND_WAIT = (typeof window.__sendWait === "number" && window.__sendWait) || 20000, APP_V = "v37";
+  const SEND_WAIT = (typeof window.__sendWait === "number" && window.__sendWait) || 20000, APP_V = "v38";
   let outbox = {}, srv = {}, sending = {}, serverSeen = false, bootSlow = false, failures = 0, blocked = null, lastOk = null, cacheAt = null, pumpT = null, cacheT = null;
   let late = {}, gone = {}, lsOK = true, fragile = false, staged = false, bootInfo = null, diagSent = false;
   const sstore = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); return true; } catch (e) { return false; } } };
@@ -4987,6 +5015,10 @@ sommeil: Somme</pre></li>
     if (o.link && typeof o.link === "object") {
       const L = {}; Object.keys(o.link).slice(0, 300).forEach((k) => { if (typeof o.link[k] === "boolean" && k.trim()) L[k] = o.link[k]; });
       if (Object.keys(L).length) out.link = L;
+    }
+    if (o.mlink && typeof o.mlink === "object") {
+      const L = {}; Object.keys(o.mlink).slice(0, 300).forEach((k) => { if (o.mlink[k] === true && k.trim()) L[k] = true; });
+      if (Object.keys(L).length) out.mlink = L;
     }
     if (o.since && typeof o.since === "object") {
       const S = {}; Object.keys(o.since).slice(0, 300).forEach((k) => { const v = o.since[k]; if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && k.trim()) S[k] = v; });
