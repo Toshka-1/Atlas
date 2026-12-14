@@ -891,11 +891,50 @@ details.howto .exideas { margin-top: 6px }
 .legend .kdot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); opacity: .55 }
 
 /* barre d'onglets */
+
+/* événements (v39) */
+input[type="date"] { width: 100%; min-width: 0; height: 48px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--sunk); color: var(--ink); font: 600 16px var(--body); -webkit-appearance: none; appearance: none }
+.evrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; width: 100%; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--sunk); color: var(--ink); font: inherit; text-align: left; cursor: pointer }
+.evrow .nm { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0 } .evrow .nm b { font-size: 16px }
+.evrow .nm .pill { padding: 3px 9px; font-size: 12px }
+.evrow .sub { grid-column: 1; font-size: 13px; color: var(--muted) }
+.evrow .kc { grid-row: 1 / span 2; grid-column: 2; text-align: right; font: 800 20px var(--display) } .evrow .kc small { display: block; font: 500 12px var(--body); color: var(--muted) }
+.evback { justify-self: start }
+.evnote { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); font-size: 14px }
+.evsum { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
+.evsum div { padding: 10px 12px; border-radius: 12px; background: var(--sunk); min-width: 0 } .evsum b { display: block; font: 800 22px var(--display) } .evsum span { font-size: 12.5px; color: var(--muted) }
+.evbtns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+.evconfirm { margin: 0; flex-basis: 100%; font-size: 14px; font-weight: 600 }
+.btn.evdel { background: var(--bad); border-color: var(--bad); color: #fff } .btn.ghost.evdel, .linkish2.evdel { background: var(--surface); color: var(--bad) } .linkish2.evdel { background: none }
+.evd { gap: 10px; border-left: 5px solid var(--good) }
+.evd.t-ctrl { border-left-color: var(--accent) } .evd.t-libre { border-left-color: var(--bad) } .evd.t-voy { border-left-color: var(--warn) } .evd.t-prot { border-left-color: var(--series-1) }
+.evd.today { box-shadow: 0 0 0 2px var(--accent), var(--shadow) }
+.evdh { display: flex; align-items: center; justify-content: space-between; gap: 8px } .evdhl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0 }
+.evdh h3 { margin: 0; font: 700 17px var(--body) } .evdh h3::first-letter { text-transform: uppercase }
+.tpill { display: inline-flex; padding: 3px 10px; border-radius: 999px; font: 700 12.5px var(--body); white-space: nowrap }
+.tpill.t-normal { background: var(--good-soft); color: var(--good) } .tpill.t-ctrl { background: var(--accent-soft); color: var(--accent) } .tpill.t-libre { background: var(--bad-soft); color: var(--bad) } .tpill.t-voy { background: var(--warn-soft); color: var(--warn) } .tpill.t-prot { background: color-mix(in srgb, var(--series-1) 15%, var(--surface)); color: var(--series-1) }
+.evm { display: grid; grid-template-columns: 4.6em minmax(0, 1fr) auto; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14.5px }
+.evms .evm:last-child { border-bottom: 0 }
+.evm .ml { color: var(--muted); font-weight: 600 } .evm i { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; font-style: normal } .evm i::before { content: "À viser : "; font-weight: 600 }
+.evm .k { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums }
+.evfoot { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; font-weight: 700 } .evfoot small { font-weight: 500; color: var(--muted); font-size: 13px }
+.evreal { margin: 0; font-size: 13px; color: var(--muted) }
+.eved { display: grid; gap: 12px }
+.evdates, .evburn { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
+.evburn { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center } .evburn .wide { grid-column: 1 / -1 } .evto { color: var(--muted); font-size: 13px }
+.evtypes { display: flex; flex-wrap: wrap; gap: 6px }
+.evtypes button { height: 38px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 600 13.5px var(--body); cursor: pointer }
+.evtypes button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent) }
+.evmeals { display: grid; gap: 8px }
+.evmeal { display: grid; grid-template-columns: minmax(0, 1fr) 96px 44px; gap: 6px; align-items: center; padding: 8px; border-radius: 12px; background: var(--sunk) }
+.evmeal input { background: var(--surface); height: 44px; font-size: 15px } .evmeal .wide { grid-column: 1 / -1; font-weight: 500 }
+.evtot { margin: 0; font-weight: 700 }
+.evdh > .linkish2 { flex: none; white-space: nowrap }
 .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; background: var(--surface); background: color-mix(in srgb, var(--surface) 88%, transparent); -webkit-backdrop-filter: saturate(1.4) blur(16px); backdrop-filter: saturate(1.4) blur(16px); border-top: 1px solid var(--line);
   padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px) }
-.tabbar .in { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 640px; margin: 0 auto }
-.tabbar button { display: grid; justify-items: center; align-content: center; gap: 3px; height: 62px; border: 0; background: none; color: var(--muted); font: 600 12px var(--body); cursor: pointer }
-.tabbar .ic { display: grid; place-items: center; width: 58px; height: 30px; border-radius: 15px }
+.tabbar .in { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 640px; margin: 0 auto }
+.tabbar button { display: grid; justify-items: center; align-content: center; gap: 3px; height: 62px; border: 0; background: none; color: var(--muted); font: 600 11.5px var(--body); letter-spacing: -.01em; cursor: pointer }
+.tabbar .ic { display: grid; place-items: center; width: 52px; height: 30px; border-radius: 15px }
 .tabbar .ico { width: 22px; height: 22px }
 .tabbar button[aria-selected="true"] { color: var(--accent) }
 .tabbar button[aria-selected="true"] .ic { background: var(--accent-soft) }
@@ -949,6 +988,13 @@ details.howto .exideas { margin-top: 6px }
         <div class="hk">Déficit cumulé depuis le 2 novembre</div>
         <div class="hhbig"><b id="hh-kcal">—</b><span>kcal</span></div>
         <p class="hhsub" id="hh-sub"></p>
+      </div>
+    </div>
+    <div class="hblock" id="hero-ev" hidden>
+      <div>
+        <div class="hk" id="he-k">Événements</div>
+        <div class="hhbig"><b id="he-big">—</b><span id="he-l">kcal/j</span></div>
+        <p class="hhsub" id="he-sub"></p>
       </div>
     </div>
     <div class="hblock" id="hero-corps" hidden>
@@ -1016,6 +1062,7 @@ details.howto .exideas { margin-top: 6px }
 </main>
 
 <main class="wrap view" id="view-jour" role="tabpanel" aria-labelledby="tab-jour">
+  <section class="card evd evtoday" id="evtoday" hidden></section>
   <button class="wrapcard" id="wrapcard-j" type="button" hidden><span class="wcico" aria-hidden="true">✦</span><span><b class="wct"></b><em>Ton récap en quelques écrans</em></span><span class="wcgo" aria-hidden="true">›</span></button>
   <section class="card synccard" id="synccard-l" hidden>
     <div class="cloudslim" id="cloudslim" hidden><i class="cdot" aria-hidden="true"></i><p id="cloudline" role="status"></p><button class="linkish2" id="cloudnow" type="button">Synchroniser</button></div>
@@ -1303,12 +1350,17 @@ sommeil: Somme</pre></li>
   </section>
 </main>
 
+<main class="wrap view" id="view-ev" role="tabpanel" aria-labelledby="tab-ev" hidden>
+  <div class="stack" id="evbox"></div>
+</main>
+
 <nav class="tabbar" aria-label="Sections">
   <div class="in" role="tablist" id="tabs">
     <button role="tab" id="tab-seance" aria-controls="view-seance" aria-selected="false" type="button"><span class="ic"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg></span>Séance</button>
     <button role="tab" id="tab-jour" aria-controls="view-jour" aria-selected="true" type="button"><span class="ic"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>Journée</button>
     <button role="tab" id="tab-corps" aria-controls="view-corps" aria-selected="false" type="button"><span class="ic"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.6" r="2.1"/><path d="M5 8.6c2.3.8 4.6 1.2 7 1.2s4.7-.4 7-1.2M12 9.8v5.2M9.4 21l1.2-6h2.8l1.2 6M9.6 10l-.6 5M14.4 10l.6 5"/></svg></span>Corps</button>
     <button role="tab" id="tab-hist" aria-controls="view-hist" aria-selected="false" type="button"><span class="ic"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16.5V11M12 16.5V6M17 16.5V9"/></svg></span>Suivi</button>
+    <button role="tab" id="tab-ev" aria-controls="view-ev" aria-selected="false" type="button"><span class="ic"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></span>Événements</button>
   </div>
 </nav>
 <div class="toast" id="toast" hidden><div><span></span><button type="button">Annuler</button></div></div>
@@ -1395,7 +1447,9 @@ sommeil: Somme</pre></li>
   const POSES = ["Face", "Profil", "Dos", "Autre"];
   const NUM = ["kcal", "prot", "fat", "carbs", "water", "burn", "active", "steps", "duration", "sleep", "rhr", "hrv", "weight"];
   const TXT = ["belt", "notes"];
-  const VIEWS = ["seance", "jour", "corps", "hist"];
+  const VIEWS = ["seance", "jour", "corps", "hist", "ev"];
+  const EVT = { normal: { n: "Normal", c: "t-normal" }, controle: { n: "Contrôlé", c: "t-ctrl" }, prot: { n: "Plein de protéines", c: "t-prot" }, libre: { n: "Libre", c: "t-libre" }, voyage: { n: "Voyage", c: "t-voy" } };
+  const EV_MEALS = ["Matin", "Midi", "Soir"], EV_MAX = 62;
   const LB = 0.45359237, KCAL_PER_KG_FAT = 7700, RING = 2 * Math.PI * 33, SVGNS = "http://www.w3.org/2000/svg";
   const ICONS = { sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>', x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>', minus: '<path d="M6.5 12h11"/>', plus: '<path d="M12 5.5v13M5.5 12h13"/>' };
   const PLATES = [
@@ -1419,6 +1473,7 @@ sommeil: Somme</pre></li>
   let histAll = false;
   const HIST_ROWS = 21;
   let view = VIEWS.includes(store.get("carnet-view")) ? store.get("carnet-view") : "jour";
+  let evSel = store.get("atlas-ev-sel") || null, evEdit = null, evDraft = null, evForm = null, evDel = false; // onglet Événements
 
   // ---------- utilitaires ----------
   function todayKey(d = new Date()) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
@@ -1863,6 +1918,7 @@ sommeil: Somme</pre></li>
   // ---------- déficit ----------
   function paintDeficit() {
     try { paintBudget(); } catch (e) { console.error(e); }
+    try { paintEvToday(); } catch (e) { console.error(e); }
     const ra = restAvg(), d = defOf(state, ra), box = $("deficit");
     box.innerHTML = "";
     if (!d) {
@@ -3191,7 +3247,7 @@ sommeil: Somme</pre></li>
   // hors ligne n'écrase jamais une saisie plus récente du même champ faite ailleurs.
   const OUTBOX_KEY = "carnet-outbox", CACHE_KEY = "carnet-cache", MARK_KEY = "carnet-mark", HIDE_KEY = "carnet-hide", META = ["date", "updatedAt", "ft"];
   const FATAL = ["invalid_argument", "quota_exceeded", "revoked", "not_granted", "capability_disabled", "capability_removed", "transform_error"];
-  const SEND_WAIT = (typeof window.__sendWait === "number" && window.__sendWait) || 20000, APP_V = "v38";
+  const SEND_WAIT = (typeof window.__sendWait === "number" && window.__sendWait) || 20000, APP_V = "v39";
   let outbox = {}, srv = {}, sending = {}, serverSeen = false, bootSlow = false, failures = 0, blocked = null, lastOk = null, cacheAt = null, pumpT = null, cacheT = null;
   let late = {}, gone = {}, lsOK = true, fragile = false, staged = false, bootInfo = null, diagSent = false;
   const sstore = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); return true; } catch (e) { return false; } } };
@@ -4881,12 +4937,250 @@ sommeil: Somme</pre></li>
   }
   document.querySelectorAll("#bodymode button").forEach((b) => { b.onclick = () => { bodyMode = b.dataset.v; store.set("carnet-bodymode", bodyMode); renderCorps(); }; });
 
+  // ---------- événements (demandé le 14 déc : vacances, fêtes, voyages) ----------
+  // settings.events = [{ id, name, from, to, note, days: { AAAA-MM-JJ: { t, bl, bh, bn, m: [{ l, x, v, k }] } } }]
+  // t : type du jour ; bl/bh : dépense à viser (fourchette) ; bn : note sur la dépense ; m : repas (l moment, x repas, v à viser, k kcal estimées).
+  // Tout se gère dans l'appli (ajout, modification, suppression) et part dans Atlas-data avec les réglages.
+  function evList() { return (Array.isArray(SET.events) ? SET.events : []).slice().sort((a, b) => a.from.localeCompare(b.from)); }
+  function evById(id) { return evList().find((e) => e.id === id) || null; }
+  function evDays(e) { const out = []; for (let k = e.from; k <= e.to && out.length < EV_MAX; k = shift(k, 1)) out.push(k); return out; }
+  function evBlank() { return { t: "normal", m: EV_MEALS.map((l) => ({ l, x: "" })) }; }
+  function evDay(e, k) { return (e.days && e.days[k]) || evBlank(); }
+  function evTot(d) { return (d.m || []).reduce((s, x) => s + (isNum(x.k) ? x.k : 0), 0); }
+  function evBurn(d) { return isNum(d.bl) ? (isNum(d.bh) ? (d.bl + d.bh) / 2 : d.bl) : null; }
+  function evAt(k) { return evList().find((e) => k >= e.from && k <= e.to) || null; }
+  function fmtDW(k) { return parseKey(k).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }); }
+  function fmtBurn(d) { return isNum(d.bl) ? "~" + fmtN(d.bl) + (isNum(d.bh) ? "-" + fmtN(d.bh) : "") : ""; }
+  function evRange(e) { return fmtDW(e.from) + " → " + fmtDW(e.to); }
+  function evNum(v) { const x = parseFloat(String(v || "").replace(/\s| | /g, "").replace(",", ".").replace(/^~/, "")); return isFinite(x) && x >= 0 ? Math.round(x) : null; }
+  function evStats(e) {
+    const ks = evDays(e), ra = restAvg(); let tot = 0, bs = 0, nb = 0, dsum = 0, ate = 0, plan = 0, nn = 0, defR = 0, nDef = 0;
+    ks.forEach((k) => {
+      const d = evDay(e, k), t = evTot(d), b = evBurn(d); tot += t; if (b != null) { bs += b; nb++; dsum += b - t; }
+      const r = k === cur ? state : days[k];
+      if (r && isNum(r.kcal) && r.kcal > 0) { ate += r.kcal; plan += t; nn++; const df = defOf(r, ra); if (df) { defR += df.v; nDef++; } }
+    });
+    return { n: ks.length, avg: ks.length ? tot / ks.length : 0, burn: nb ? bs / nb : null, def: nb ? dsum / nb : null, ate: nn ? ate / nn : null, plan: nn ? plan / nn : null, nn, defR: nDef ? defR / nDef : null };
+  }
+  function saveEvents(list) { const next = clone(SET); next.events = list; next.updatedAt = new Date().toISOString(); applySettings(next); }
+  function evUpdate(id, fn) { const list = clone(evList()), e = list.find((x) => x.id === id); if (!e) return; fn(e); saveEvents(list); }
+  const r100 = (v) => Math.round(v / 50) * 50;
+
+  function paintEvHero(list, e) {
+    const t0 = todayKey(), on = e || list.find((x) => x.to >= t0) || null;
+    if (!on) { $("he-k").textContent = "Événements"; $("he-big").textContent = "—"; $("he-l").textContent = "kcal/j"; $("he-sub").textContent = "Vacances, fêtes, voyages : prévois chaque jour à l'avance."; return; }
+    const st = evStats(on), live = t0 >= on.from && t0 <= on.to;
+    $("he-k").textContent = live ? "En cours · jour " + (evDays(on).indexOf(t0) + 1) + " sur " + st.n : t0 < on.from ? "Dans " + Math.round((parseKey(on.from) - parseKey(t0)) / 864e5) + " j" : "Terminé";
+    $("he-big").textContent = "~" + fmtN(r100(st.avg)); $("he-l").textContent = "kcal/j prévues";
+    $("he-sub").textContent = on.name + " · " + evRange(on) + (st.burn ? " · dépense ~" + fmtN(r100(st.burn)) : "");
+  }
+
+  function renderEvents() {
+    const box = $("evbox"); if (!box) return;
+    const list = evList(); let e = evSel ? evById(evSel) : null;
+    if (evSel && !e) { evSel = null; store.set("atlas-ev-sel", ""); }
+    paintEvHero(list, e);
+    box.innerHTML = "";
+    if (!e) return renderEvList(box, list);
+    renderEvDetail(box, e);
+  }
+  function openEv(id, k) {
+    evSel = id; evEdit = null; evDel = false; evForm = null; store.set("atlas-ev-sel", id || "");
+    if (view !== "ev") switchView("ev"); else { renderEvents(); window.scrollTo(0, 0); }
+    if (k) { const c = $("evd-" + k); if (c) c.scrollIntoView({ block: "start", behavior: "auto" }); }
+  }
+  function renderEvList(box, list) {
+    const t0 = todayKey(), card = el("section", "card");
+    const ch = el("div", "ch"); ch.append(el("h2", null, "Événements"), el("span", "aside", "vacances, fêtes, voyages")); card.appendChild(ch);
+    if (!list.length) card.appendChild(el("p", "empty", "Aucun événement. Crée une période, puis prévois chaque jour : repas, kcal estimées, type de jour et dépense à viser."));
+    const fut = list.filter((x) => x.to >= t0), past = list.filter((x) => x.to < t0).reverse();
+    fut.concat(past).forEach((x) => {
+      const st = evStats(x), b = el("button", "evrow"); b.type = "button"; b.id = "evr-" + x.id;
+      const live = t0 >= x.from && t0 <= x.to, pill = live ? "En cours" : t0 < x.from ? "Dans " + Math.round((parseKey(x.from) - parseKey(t0)) / 864e5) + " j" : "Passé";
+      const nm = el("span", "nm"); nm.append(el("b", null, x.name), el("span", "pill" + (live ? " good" : ""), pill));
+      const kc = el("span", "kc", "~" + fmtN(r100(st.avg))); kc.appendChild(el("small", null, "kcal/j"));
+      b.append(nm, kc, el("span", "sub", evRange(x) + " · " + st.n + " j" + (st.burn ? " · dépense ~" + fmtN(r100(st.burn)) : "")));
+      b.onclick = () => openEv(x.id, live ? t0 : null);
+      card.appendChild(b);
+    });
+    if (!evForm) { const add = el("button", "btn ghost", "+ Nouvel événement"); add.type = "button"; add.id = "evadd"; add.onclick = () => { evForm = { name: "", from: todayKey(), to: shift(todayKey(), 6), note: "" }; renderEvents(); const f = $("evf-name"); if (f) f.focus(); }; card.appendChild(add); }
+    else card.appendChild(evFormBox(null));
+    box.appendChild(card);
+  }
+  function evFormBox(e) {
+    const f = evForm, w = el("div", "eved");
+    const mk = (lab, id, type, val, ph) => { const l = el("label", "f"), i = document.createElement("input"); i.type = type; i.id = id; i.value = val || ""; if (ph) i.placeholder = ph; i.autocomplete = "off"; l.append(el("span", "lab", lab), i); return [l, i]; };
+    const [l1, n1] = mk("Nom", "evf-name", "text", f.name, "Fêtes, vacances au ski…");
+    const row = el("div", "evdates"); const [l2, d1] = mk("Du", "evf-from", "date", f.from), [l3, d2] = mk("Au", "evf-to", "date", f.to); row.append(l2, l3);
+    const l4 = el("label", "f"), nt = document.createElement("textarea"); nt.id = "evf-note"; nt.value = f.note || ""; nt.placeholder = "Tes règles pour la période (protéines d'abord, une assiette…)"; nt.rows = 3; l4.append(el("span", "lab", "Règles ou note (facultatif)"), nt);
+    const err = el("p", "hint evf-err"); err.hidden = true;
+    const sync = () => { f.name = n1.value; f.from = d1.value; f.to = d2.value; f.note = nt.value; };
+    [n1, d1, d2, nt].forEach((i) => i.addEventListener("input", sync));
+    const ok = el("button", "btn", e ? "Enregistrer" : "Créer"), no = el("button", "btn ghost", "Annuler"); ok.type = "button"; no.type = "button"; ok.id = "evf-ok";
+    ok.onclick = () => {
+      sync(); const nm = f.name.trim(), a = f.from, b = f.to, okD = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x);
+      const bad = !nm ? "Donne un nom à l'événement." : !okD(a) || !okD(b) ? "Choisis les deux dates." : b < a ? "La date de fin est avant le début." : Math.round((parseKey(b) - parseKey(a)) / 864e5) + 1 > EV_MAX ? "Deux mois au plus (" + EV_MAX + " jours)." : "";
+      if (bad) { err.textContent = bad; err.hidden = false; return; }
+      if (e) evUpdate(e.id, (x) => { x.name = nm; x.from = a; x.to = b; if (f.note.trim()) x.note = f.note.trim(); else delete x.note; Object.keys(x.days || {}).forEach((k) => { if (k < a || k > b) delete x.days[k]; }); });
+      else { const id = "e" + Date.now().toString(36); const list = clone(evList()); const x = { id, name: nm, from: a, to: b, days: {} }; if (f.note.trim()) x.note = f.note.trim(); list.push(x); saveEvents(list); evSel = id; store.set("atlas-ev-sel", id); toast("« " + nm + " » créé. Touche « Modifier » sur un jour pour le prévoir."); }
+      evForm = null; renderEvents();
+    };
+    no.onclick = () => { evForm = null; renderEvents(); };
+    const btns = el("div", "evbtns"); btns.append(ok, no);
+    w.append(l1, row, l4);
+    if (e) { const lost = Object.keys(e.days || {}).filter((k) => k < f.from || k > f.to).length; if (lost) w.appendChild(el("p", "hint", lost + " " + plural(lost, "jour déjà prévu sort", "jours déjà prévus sortent") + " des nouvelles dates et sera" + (lost > 1 ? "ont" : "") + " retiré" + (lost > 1 ? "s" : "") + ".")); }
+    w.append(err, btns);
+    return w;
+  }
+  function renderEvDetail(box, e) {
+    const t0 = todayKey(), st = evStats(e);
+    const back = el("button", "linkish2 evback", "‹ Tous les événements"); back.type = "button"; back.id = "evback"; back.onclick = () => { evSel = null; evEdit = null; evForm = null; evDel = false; store.set("atlas-ev-sel", ""); renderEvents(); window.scrollTo(0, 0); };
+    box.appendChild(back);
+    const card = el("section", "card"), ch = el("div", "ch");
+    ch.append(el("h2", null, e.name), el("span", "aside", evRange(e) + " · " + st.n + " j")); card.appendChild(ch);
+    if (evForm) { card.appendChild(evFormBox(e)); box.appendChild(card); }
+    else {
+      if (e.note) card.appendChild(el("p", "evnote", e.note));
+      const sum = el("div", "evsum");
+      const tile = (v, t) => { const d = el("div"); d.append(el("b", null, v), el("span", null, t)); sum.appendChild(d); };
+      tile("~" + fmtN(r100(st.avg)), "kcal/j prévues en moyenne");
+      tile(st.burn ? "~" + fmtN(r100(st.burn)) : "—", "dépense à viser par jour");
+      tile(st.def != null ? (st.def >= 0 ? "~" + fmtN(r100(st.def)) : "−" + fmtN(r100(-st.def))) : "—", st.def != null && st.def < 0 ? "kcal/j de surplus prévu" : "kcal/j de déficit prévu");
+      if (st.nn) tile("~" + fmtN(r100(st.ate)), "mangées en moyenne sur " + st.nn + " " + plural(st.nn, "jour noté", "jours notés") + " (prévu ~" + fmtN(r100(st.plan)) + ")");
+      else tile("~" + fmtN(r100(st.n * st.avg)), "kcal prévues au total");
+      card.appendChild(sum);
+      if (st.nn && st.defR != null) card.appendChild(el("p", "hint", "Déficit réel moyen sur les jours notés avec la montre : " + (st.defR >= 0 ? fmtN(Math.round(st.defR)) + " kcal/j." : "surplus de " + fmtN(Math.round(-st.defR)) + " kcal/j.")));
+      const btns = el("div", "evbtns");
+      if (!evDel) {
+        const ed = el("button", "btn ghost", "Modifier nom et dates"), del = el("button", "btn ghost evdel", "Supprimer"); ed.type = "button"; del.type = "button"; ed.id = "evedit"; del.id = "evdel";
+        ed.onclick = () => { evForm = { name: e.name, from: e.from, to: e.to, note: e.note || "" }; evEdit = null; renderEvents(); };
+        del.onclick = () => { evDel = true; renderEvents(); };
+        btns.append(ed, del);
+      } else {
+        btns.appendChild(el("p", "evconfirm", "Supprimer « " + e.name + " » et tout son plan ? Tes journées notées ne bougent pas."));
+        const y = el("button", "btn evdel", "Supprimer"), n0 = el("button", "btn ghost", "Garder"); y.type = "button"; n0.type = "button"; y.id = "evdel-y";
+        y.onclick = () => { const nm = e.name; saveEvents(clone(evList()).filter((x) => x.id !== e.id)); evSel = null; evDel = false; store.set("atlas-ev-sel", ""); renderEvents(); toast("« " + nm + " » supprimé."); };
+        n0.onclick = () => { evDel = false; renderEvents(); };
+        btns.append(y, n0);
+      }
+      card.appendChild(btns);
+      box.appendChild(card);
+    }
+    evDays(e).forEach((k, idx) => box.appendChild(evEdit === k ? evDayEditor(e, k, idx) : evDayCard(e, k)));
+  }
+  function evMealRows(d, wrap) {
+    (d.m || []).forEach((x) => {
+      if (!x.x && !x.v && !isNum(x.k)) return;
+      const r = el("div", "evm"), mid = el("span", "mx");
+      mid.appendChild(document.createTextNode(x.x || "—")); if (x.v) mid.appendChild(el("i", null, x.v));
+      r.append(el("span", "ml", x.l || ""), mid, el("span", "k", isNum(x.k) ? (x.k ? "~" + fmtN(x.k) : "0") : "—"));
+      wrap.appendChild(r);
+    });
+  }
+  function evDayCard(e, k) {
+    const d = evDay(e, k), ty = EVT[d.t] || EVT.normal, t0 = todayKey();
+    const c = el("section", "card evd " + ty.c + (k === t0 ? " today" : "")); c.id = "evd-" + k;
+    const h = el("div", "evdh"), hl = el("div", "evdhl");
+    hl.append(el("h3", null, fmtDW(k)), el("span", "tpill " + ty.c, ty.n));
+    if (k === t0) hl.appendChild(el("span", "pill good", "Aujourd'hui"));
+    const ed = el("button", "linkish2", "Modifier"); ed.type = "button"; ed.id = "eve-" + k; ed.onclick = () => { evEdit = k; evDraft = clone(d); evForm = null; renderEvents(); const x = $("evd-" + k); if (x) x.scrollIntoView({ block: "start", behavior: "auto" }); };
+    h.append(hl, ed); c.appendChild(h);
+    const has = (d.m || []).some((x) => x.x || x.v || isNum(x.k));
+    if (has) { const m = el("div", "evms"); evMealRows(d, m); c.appendChild(m); }
+    else c.appendChild(el("p", "empty", "Pas encore prévu."));
+    const tot = evTot(d), foot = el("div", "evfoot");
+    foot.appendChild(el("span", null, "Total ~" + fmtN(tot) + " kcal"));
+    if (isNum(d.bl) || d.bn) foot.appendChild(el("small", null, "Dépense à viser " + [fmtBurn(d), d.bn].filter(Boolean).join(" · ")));
+    c.appendChild(foot);
+    const r = k === cur ? state : days[k];
+    if (r && isNum(r.kcal) && r.kcal > 0) {
+      const df = defOf(r, restAvg()), gap = Math.round(r.kcal - tot);
+      c.appendChild(el("p", "evreal", "Noté : " + fmtN(r.kcal) + " kcal" + (tot ? " (" + (gap >= 0 ? "+" : "−") + fmtN(Math.abs(gap)) + " vs prévu)" : "") + (df ? " · " + (df.v >= 0 ? "déficit " + fmtN(df.v) : "surplus " + fmtN(-df.v)) : "")));
+    }
+    return c;
+  }
+  function evDayEditor(e, k, idx) {
+    const d = evDraft || clone(evDay(e, k)); evDraft = d; d.m = Array.isArray(d.m) ? d.m : [];
+    const ty = EVT[d.t] || EVT.normal, c = el("section", "card evd eved " + ty.c); c.id = "evd-" + k;
+    const h = el("div", "evdh"); h.appendChild(el("h3", null, fmtDW(k))); c.appendChild(h);
+    // type de jour
+    const tl = el("div", "f"); tl.appendChild(el("span", "lab", "Type de jour"));
+    const tys = el("div", "evtypes"); tys.setAttribute("role", "group"); tys.setAttribute("aria-label", "Type de jour");
+    Object.keys(EVT).forEach((t) => { const b = el("button", null, EVT[t].n); b.type = "button"; b.id = "evt-" + t; b.setAttribute("aria-pressed", String(d.t === t)); b.onclick = () => { d.t = t; [...tys.children].forEach((x) => x.setAttribute("aria-pressed", String(x === b))); c.className = "card evd eved " + EVT[t].c; }; tys.appendChild(b); });
+    tl.appendChild(tys); c.appendChild(tl);
+    // repas
+    const totP = el("p", "evtot"); const paintTot = () => { totP.textContent = "Total ~" + fmtN(evTot(d)) + " kcal"; };
+    const ml = el("div", "evmeals");
+    const inp = (ph, val, lab, cls) => { const i = document.createElement("input"); i.type = "text"; i.value = val == null ? "" : String(val); i.placeholder = ph; i.autocomplete = "off"; i.setAttribute("aria-label", lab); if (cls) i.className = cls; return i; };
+    const paintMeals = () => {
+      ml.innerHTML = "";
+      d.m.forEach((x, j) => {
+        const r = el("div", "evmeal");
+        const a = inp("Moment", x.l, "Moment du repas " + (j + 1)); a.id = "evm-l-" + j;
+        const kk = inp("kcal", isNum(x.k) ? x.k : "", "kcal estimées, " + (x.l || "repas " + (j + 1))); kk.setAttribute("inputmode", "numeric"); kk.id = "evm-k-" + j;
+        const rm = iconBtn("x", "Retirer " + (x.l || "ce repas")); rm.classList.add("evrm");
+        const xx = inp("Repas (chez les parents, resto…)", x.x, "Repas, " + (x.l || "repas " + (j + 1)), "wide"); xx.id = "evm-x-" + j;
+        const vv = inp("À viser (protéines, une assiette…)", x.v, "À viser, " + (x.l || "repas " + (j + 1)), "wide"); vv.id = "evm-v-" + j;
+        a.addEventListener("input", () => { x.l = a.value; });
+        xx.addEventListener("input", () => { x.x = xx.value; });
+        vv.addEventListener("input", () => { if (vv.value.trim()) x.v = vv.value; else delete x.v; });
+        kk.addEventListener("input", () => { const v = evNum(kk.value); if (v == null) delete x.k; else x.k = v; paintTot(); });
+        rm.onclick = () => { d.m.splice(j, 1); paintMeals(); paintTot(); };
+        r.append(a, kk, rm, xx, vv); ml.appendChild(r);
+      });
+    };
+    paintMeals();
+    const ml0 = el("div", "f"); ml0.appendChild(el("span", "lab", "Repas · kcal estimées")); ml0.appendChild(ml); c.appendChild(ml0);
+    const addm = el("button", "linkish2", "+ Repas"); addm.type = "button"; addm.id = "evm-add"; addm.onclick = () => { d.m.push({ l: ["Matin", "Midi", "Goûter", "Soir", "Collation"].find((l) => !d.m.some((x) => x.l === l)) || "Repas", x: "" }); paintMeals(); paintTot(); const f = $("evm-x-" + (d.m.length - 1)); if (f) f.focus(); };
+    c.appendChild(addm);
+    paintTot(); c.appendChild(totP);
+    // dépense à viser
+    const bl = el("div", "f"); bl.appendChild(el("span", "lab", "Dépense à viser (montre)"));
+    const br = el("div", "evburn"), b1 = inp("3 400", isNum(d.bl) ? d.bl : "", "Dépense à viser, de"), b2 = inp("3 700", isNum(d.bh) ? d.bh : "", "Dépense à viser, à (facultatif)"), bn = inp("Salle + 1 h de marche…", d.bn, "Note sur la dépense", "wide");
+    b1.setAttribute("inputmode", "numeric"); b2.setAttribute("inputmode", "numeric"); b1.id = "evb-lo"; b2.id = "evb-hi"; bn.id = "evb-n";
+    b1.addEventListener("input", () => { const v = evNum(b1.value); if (v == null) delete d.bl; else d.bl = v; });
+    b2.addEventListener("input", () => { const v = evNum(b2.value); if (v == null) delete d.bh; else d.bh = v; });
+    bn.addEventListener("input", () => { if (bn.value.trim()) d.bn = bn.value; else delete d.bn; });
+    br.append(b1, el("span", "evto", "à"), b2, bn); bl.appendChild(br); c.appendChild(bl);
+    // actions
+    const btns = el("div", "evbtns"), ok = el("button", "btn", "Enregistrer"), no = el("button", "btn ghost", "Annuler"); ok.type = "button"; no.type = "button"; ok.id = "evd-ok";
+    ok.onclick = () => {
+      const D = { t: d.t || "normal", m: d.m.map((x) => { const q = { l: String(x.l || "").trim(), x: String(x.x || "").trim() }; if (x.v && String(x.v).trim()) q.v = String(x.v).trim(); if (isNum(x.k)) q.k = x.k; return q; }).filter((x) => x.l || x.x || x.v || isNum(x.k)) };
+      if (isNum(d.bl)) D.bl = d.bl; if (isNum(d.bh) && isNum(d.bl) && d.bh > d.bl) D.bh = d.bh; if (d.bn && String(d.bn).trim()) D.bn = String(d.bn).trim();
+      evUpdate(e.id, (x) => { x.days = x.days || {}; x.days[k] = D; });
+      evEdit = null; evDraft = null; renderEvents(); const cc = $("evd-" + k); if (cc) cc.scrollIntoView({ block: "center", behavior: "auto" });
+    };
+    no.onclick = () => { evEdit = null; evDraft = null; renderEvents(); const cc = $("evd-" + k); if (cc) cc.scrollIntoView({ block: "center", behavior: "auto" }); };
+    btns.append(ok, no);
+    if (idx > 0) { const cp = el("button", "linkish2", "Copier le jour d'avant"); cp.type = "button"; cp.id = "evd-copy"; cp.onclick = () => { evDraft = clone(evDay(e, shift(k, -1))); renderEvents(); const cc = $("evd-" + k); if (cc) cc.scrollIntoView({ block: "start", behavior: "auto" }); }; btns.appendChild(cp); }
+    if (e.days && e.days[k]) { const rz = el("button", "linkish2 evdel", "Vider ce jour"); rz.type = "button"; rz.onclick = () => { evDraft = evBlank(); evDraft.t = d.t; renderEvents(); }; btns.appendChild(rz); }
+    c.appendChild(btns);
+    return c;
+  }
+  // Journée : le plan du jour quand il fait partie d'un événement
+  function paintEvToday() {
+    const box = $("evtoday"); if (!box) return;
+    const e = evAt(cur); box.hidden = !e; box.innerHTML = ""; if (!e) return;
+    const d = evDay(e, cur), ty = EVT[d.t] || EVT.normal;
+    box.className = "card evd evtoday " + ty.c;
+    const h = el("div", "evdh"), hl = el("div", "evdhl"); hl.append(el("h3", null, e.name), el("span", "tpill " + ty.c, ty.n));
+    const go = el("button", "linkish2", "Ouvrir le plan"); go.type = "button"; go.id = "evtoday-go"; go.onclick = () => openEv(e.id, cur);
+    h.append(hl, go); box.appendChild(h);
+    const has = (d.m || []).some((x) => x.x || x.v || isNum(x.k));
+    if (has) { const m = el("div", "evms"); evMealRows(d, m); box.appendChild(m); }
+    else box.appendChild(el("p", "empty", "Ce jour n'est pas encore prévu."));
+    const tot = evTot(d), foot = el("div", "evfoot"); foot.appendChild(el("span", null, "Prévu ~" + fmtN(tot) + " kcal"));
+    if (isNum(d.bl) || d.bn) foot.appendChild(el("small", null, "Dépense à viser " + [fmtBurn(d), d.bn].filter(Boolean).join(" · ")));
+    box.appendChild(foot);
+  }
+
   // ---------- onglets et navigation ----------
   function switchView(v) {
     view = v; store.set("carnet-view", v);
     VIEWS.forEach((x) => { $("view-" + x).hidden = x !== v; const t = $("tab-" + x); t.setAttribute("aria-selected", String(x === v)); t.tabIndex = x === v ? 0 : -1; });
-    $("hero-jour").hidden = v !== "jour"; $("hero-seance").hidden = v !== "seance"; $("hero-hist").hidden = v !== "hist"; $("hero-corps").hidden = v !== "corps";
-    $("datebar").hidden = v === "hist" || v === "corps";
+    $("hero-jour").hidden = v !== "jour"; $("hero-seance").hidden = v !== "seance"; $("hero-hist").hidden = v !== "hist"; $("hero-corps").hidden = v !== "corps"; $("hero-ev").hidden = v !== "ev";
+    $("datebar").hidden = v === "hist" || v === "corps" || v === "ev";
+    if (v === "ev") { flushSave(); renderEvents(); }
     if (v === "hist") { flushSave(); renderHist(); try { renderGoal(); } catch (e) { console.error(e); } renderTrophies(); renderProgress(); renderCompare(); renderBilans(); }
     if (v === "corps") { flushSave(); renderCorps(); }
     window.scrollTo(0, 0);
@@ -5016,6 +5310,22 @@ sommeil: Somme</pre></li>
       const L = {}; Object.keys(o.link).slice(0, 300).forEach((k) => { if (typeof o.link[k] === "boolean" && k.trim()) L[k] = o.link[k]; });
       if (Object.keys(L).length) out.link = L;
     }
+    if (Array.isArray(o.events)) {
+      const okD = (x) => /^\d{4}-\d{2}-\d{2}$/.test(String(x)), str = (x, m) => (typeof x === "string" ? x.slice(0, m) : ""), num = (x) => (isNum(x) && x >= 0 && x < 20000 ? Math.round(x) : null);
+      const E = o.events.filter((e) => e && typeof e.id === "string" && /^[a-z0-9]{1,24}$/.test(e.id) && okD(e.from) && okD(e.to) && e.from <= e.to).slice(0, 30).map((e) => {
+        const r = { id: e.id, name: str(e.name, 60).trim() || "Événement", from: e.from, to: e.to, days: {} };
+        const nt = str(e.note, 600).trim(); if (nt) r.note = nt;
+        const ds = e.days && typeof e.days === "object" ? e.days : {};
+        Object.keys(ds).forEach((k) => {
+          const x = ds[k]; if (!okD(k) || k < e.from || k > e.to || !x || typeof x !== "object") return;
+          const D = { t: EVT[x.t] ? x.t : "normal", m: (Array.isArray(x.m) ? x.m : []).slice(0, 10).filter((q) => q && typeof q === "object").map((q) => { const z = { l: str(q.l, 30).trim(), x: str(q.x, 300).trim() }, v = str(q.v, 300).trim(), kk = num(q.k); if (v) z.v = v; if (kk != null) z.k = kk; return z; }) };
+          if (num(x.bl) != null) D.bl = num(x.bl); if (num(x.bh) != null && num(x.bl) != null && num(x.bh) > num(x.bl)) D.bh = num(x.bh); const bn = str(x.bn, 120).trim(); if (bn) D.bn = bn;
+          r.days[k] = D;
+        });
+        return r;
+      });
+      if (E.length) out.events = E;
+    }
     if (o.mlink && typeof o.mlink === "object") {
       const L = {}; Object.keys(o.mlink).slice(0, 300).forEach((k) => { if (o.mlink[k] === true && k.trim()) L[k] = true; });
       if (Object.keys(L).length) out.mlink = L;
@@ -5032,6 +5342,7 @@ sommeil: Somme</pre></li>
     if (!dirty && !typingNow()) loadDay(cur); else { paintNutrition(); paintDeficit(); }
     renderHist(); try { renderGoal(); } catch (e) { console.error(e); }
     if (view === "corps") renderCorps();
+    if (view === "ev" && !(evEdit || evForm) ) renderEvents();
     if (PS) paintPhase(false);
   }
   function applySettings(next) { SET = cleanSettings(next); store.set(SET_PENDING, JSON.stringify(SET)); settingsChanged(); pushSettings(); }
