@@ -593,11 +593,11 @@ details.howto code { padding: 1px 5px; border-radius: 6px; background: var(--sur
 .set.wu .sn, .set.wu.done .sn { border: 1.5px dashed var(--muted); background: transparent; color: var(--muted); font-size: 13px }
 .set.wu input { color: var(--muted) }
 .set .sn[data-v="ok"], .set .sn[data-v="up"] { border-color: var(--good); background: var(--good); color: var(--surface) }
-.set .sn[data-v="low"] { border-color: var(--warn); background: var(--warn); color: var(--surface) }
-.set .sn[data-v="ok"]::after, .set .sn[data-v="up"]::after, .set .sn[data-v="low"]::after { position: absolute; top: -6px; right: -6px; width: 15px; height: 15px; border-radius: 50%; background: var(--surface); box-shadow: 0 0 0 1px var(--line); font: 700 9px/15px var(--body); text-align: center }
+.set .sn[data-v="low"], .set .sn[data-v="drift"] { border-color: var(--warn); background: var(--warn); color: var(--surface) }
+.set .sn[data-v="ok"]::after, .set .sn[data-v="up"]::after, .set .sn[data-v="low"]::after, .set .sn[data-v="drift"]::after { position: absolute; top: -6px; right: -6px; width: 15px; height: 15px; border-radius: 50%; background: var(--surface); box-shadow: 0 0 0 1px var(--line); font: 700 9px/15px var(--body); text-align: center }
 .set .sn[data-v="ok"]::after { content: "✓"; color: var(--good) }
 .set .sn[data-v="up"]::after { content: "▲"; color: var(--good) }
-.set .sn[data-v="low"]::after { content: "▼"; color: var(--warn) }
+.set .sn[data-v="low"]::after, .set .sn[data-v="drift"]::after { content: "▼"; color: var(--warn) }
 .icon.cfg:hover { color: var(--accent); background: var(--accent-soft) }
 .icon.cfg .ico { width: 17px; height: 17px }
 .setg { display: inline-flex; align-items: center; gap: 6px; justify-self: start; max-width: 100%; margin-top: -8px; padding: 2px 0; border: 0; background: none; color: var(--muted); font: 500 12.5px/1.35 var(--body); text-align: left; cursor: pointer }
@@ -2346,7 +2346,28 @@ sommeil: Somme</pre></li>
     const d = ((wa * (1 + st.r / 30)) / (wb * (1 + tgt.r / 30)) - 1) * 100;
     return d > TOL ? "up" : d >= -TOL ? "ok" : "low";
   }
-  const VLABEL = { ok: "tenue", up: "au-dessus", low: "en dessous" };
+  const VLABEL = { ok: "tenue", up: "au-dessus", low: "en dessous", drift: "2 reps ou plus sous ton meilleur de la sèche" };
+  // Second repère fixe (demandé le 14 déc) : la meilleure série de même rang depuis le début de la phase, même exercice, même machine,
+  // même séance (sauf exercice relié), même salle. Évite de glisser d'1 rep en 1 rep sans jamais voir de rouge.
+  const DRIFT = 2;
+  function phaseBestSets(name, machine, unit, session, before) {
+    const nn = norm(name), from = phaseFrom(before) || SECHE_START, out = []; if (!nn) return out;
+    const own = session && !linkedAcross(name, before, session, machine, unit);
+    for (const k of pastDays(before)) {
+      if (k < from) break; if (own && days[k].session !== session) continue;
+      (Array.isArray(days[k].workout) ? days[k].workout : []).forEach((e) => {
+        if (norm(e.name) !== nn || !sameMach(e, machine) || !sameFam(e.unit, unit) || isOld(days[k], e)) return;
+        (e.sets || []).filter(work).forEach((st, j) => { if (!out[j] || heavier(st, out[j].st)) out[j] = { st, u: e.unit || "kg", k }; });
+      });
+    }
+    return out;
+  }
+  function drifts(st, best, unit) {
+    if (!best || !work(st) || !sameFam(unit, best.u)) return false;
+    const a = isNum(st.w) && st.w > 0, b = isNum(best.st.w) && best.st.w > 0; if (a !== b) return false;
+    if (a && Math.abs(toKg(st.w, unit) - toKg(best.st.w, best.u)) >= 0.05) return false; // autre charge : pas comparable rep à rep
+    return st.r <= best.st.r - (a ? DRIFT : Math.max(DRIFT, Math.round(best.st.r * 0.15)));
+  }
   // Séance de référence prise en masse : en sèche le plan retire 20-30 % du volume, donc 3 séries sur 4 suffisent.
   const needSets = (last, n) => (last && inCut(cur) && !inCut(last.key) ? Math.max(1, Math.round(n * 0.75)) : n); // contre une séance hors sèche : 3 séries sur 4
   function noteFor(name, before, machine) { // dernier réglage noté pour cet exercice, sur cette machine
@@ -2771,6 +2792,7 @@ sommeil: Somme</pre></li>
     if (/gainage|planche/.test(nn)) card.appendChild(el("p", "note", "Reps = secondes tenues."));
     const lastWork = last ? last.ex.sets.filter(work) : [], lastWu = last ? last.ex.sets.filter((x) => filled(x) && x.wu) : [];
     const tUnit = last ? last.ex.unit || "kg" : unitTxt;
+    const pbs = inCut(cur) ? phaseBestSets(ex.name, ex.machine, unitTxt, state.session, cur) : [];
     const sets = el("div", "sets");
     ex.sets = ex.sets || [];
     if (ex.sets.length) { const sh = el("div", "sethead"); sh.setAttribute("aria-hidden", "true"); sh.append(el("span", null, "#"), el("span", null, pl ? "Plaques" : "Charge (" + unitTxt + ")"), el("span"), el("span", null, "Reps"), el("span")); sets.appendChild(sh); }
@@ -2789,7 +2811,7 @@ sommeil: Somme</pre></li>
       const tk = techOf(st), mk = cur + "|" + i + "-" + j, open = setMenu === mk, kind = wu ? "wu" : tk || "n";
       sn.setAttribute("aria-expanded", open ? "true" : "false"); if (open) sn.setAttribute("aria-controls", "sm-" + i + "-" + j);
       const paintSn = () => {
-        const v = setVerdict(st, tgt, unitTxt, tUnit); sn.dataset.v = v || "";
+        let v = setVerdict(st, tgt, unitTxt, tUnit); if (!wu && v !== "up" && v !== "low" && drifts(st, pbs[idx], unitTxt)) v = "drift"; sn.dataset.v = v || "";
         sn.setAttribute("aria-label", (wu ? "Échauffement" : "Série " + (idx + 1)) + (tk ? ", en " + TECH_N[tk].toLowerCase() : "") + (v ? ", " + VLABEL[v] + " par rapport à la dernière fois" : "") + ". Toucher pour choisir le type de série");
       };
       paintSn();
@@ -2852,12 +2874,16 @@ sommeil: Somme</pre></li>
     const lastWork = last ? last.ex.sets.filter(work) : [], tUnit = last ? last.ex.unit || "kg" : ex.unit || "kg", vs = [];
     (ex.sets || []).filter((x) => !x.wu).forEach((st, idx) => { if (idx < lastWork.length) { const v = setVerdict(st, lastWork[idx], ex.unit || "kg", tUnit); if (v) vs.push(v); } });
     let tip = "";
+    const pbs = inCut(cur) ? phaseBestSets(ex.name, ex.machine, ex.unit || "kg", state.session, cur) : [];
+    const dr = (ex.sets || []).filter((x) => !x.wu).filter((st, idx) => { const v = idx < lastWork.length ? setVerdict(st, lastWork[idx], ex.unit || "kg", tUnit) : null; return v !== "up" && v !== "low" && drifts(st, pbs[idx], ex.unit || "kg"); }).length;
     if (lastWork.length && vs.length) {
       const need = needSets(last, lastWork.length), low = vs.filter((v) => v === "low").length, all = vs.length >= need;
       const txt = all && !low ? "✓ Objectif tenu" : "Objectif " + Math.min(vs.length - low, need) + "/" + need + (low ? " · " + low + " en dessous" : "");
       stat.appendChild(el("span", all && !low ? "keep" : low ? "warnt" : "flat", txt));
       if (all && vs.every((v) => v === "up")) tip = inCut(cur) ? "De la marge sur toutes les séries. En sèche, tu peux garder cette charge : on montera après la sèche." : "Toutes tes séries sont au-dessus : monte d'un cran la prochaine fois.";
     }
+    if (dr) { stat.appendChild(el("span", "warnt", "▼ " + dr + " sous ton meilleur"));
+      tip = "Meilleur de la sèche ici : " + pbs.map((x) => (isNum(x.st.w) && x.st.w > 0 ? setLabel(x.st) : x.st.r + " reps")).join(" · ") + ". " + dr + " " + plural(dr, "série est", "séries sont") + " 2 reps ou plus en dessous : à surveiller sur les prochaines séances."; }
     if (adv) { adv.textContent = tip; adv.hidden = !tip; }
     if (b) stat.appendChild(el("span", null, b.weighted ? "Meilleure " + setLabel(b.st) : "Max " + b.st.r + " reps"));
     if (isRecord(ex)) stat.appendChild(el("span", "badge", "Record"));
@@ -3247,7 +3273,7 @@ sommeil: Somme</pre></li>
   // hors ligne n'écrase jamais une saisie plus récente du même champ faite ailleurs.
   const OUTBOX_KEY = "carnet-outbox", CACHE_KEY = "carnet-cache", MARK_KEY = "carnet-mark", HIDE_KEY = "carnet-hide", META = ["date", "updatedAt", "ft"];
   const FATAL = ["invalid_argument", "quota_exceeded", "revoked", "not_granted", "capability_disabled", "capability_removed", "transform_error"];
-  const SEND_WAIT = (typeof window.__sendWait === "number" && window.__sendWait) || 20000, APP_V = "v39";
+  const SEND_WAIT = (typeof window.__sendWait === "number" && window.__sendWait) || 20000, APP_V = "v40";
   let outbox = {}, srv = {}, sending = {}, serverSeen = false, bootSlow = false, failures = 0, blocked = null, lastOk = null, cacheAt = null, pumpT = null, cacheT = null;
   let late = {}, gone = {}, lsOK = true, fragile = false, staged = false, bootInfo = null, diagSent = false;
   const sstore = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); return true; } catch (e) { return false; } } };
