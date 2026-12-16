@@ -1031,6 +1031,7 @@ input[type="date"] { width: 100%; min-width: 0; height: 48px; padding: 0 12px; b
     <p class="hint" id="suggest" hidden></p>
     <div id="durwrap" hidden>
       <label class="f"><span class="lab">Durée de la séance</span><span class="inp"><input type="text" inputmode="numeric" id="duration" placeholder="70" autocomplete="off"><i>min</i></span></label>
+      <p class="hint" id="durhint" hidden></p>
     </div>
   </section>
 
@@ -1876,7 +1877,14 @@ sommeil: Somme</pre></li>
       b.onclick = () => { state[key] = state[key] === i ? null : i; paintChoices(); queueSave(); }; box.appendChild(b); }
   });
   document.querySelectorAll(".tog").forEach((b) => { b.onclick = () => { state[b.dataset.k] = !state[b.dataset.k]; paintChoices(); queueSave(); }; });
-  NUM.forEach((k) => $(k).addEventListener("input", () => { state[k] = k === "sleep" ? sleepIn($(k).value) : num($(k).value); paintDeficit(); paintNutrition(); queueSave(); if (k === "weight") paintWeightHint(); }));
+  NUM.forEach((k) => $(k).addEventListener("input", () => { state[k] = k === "sleep" ? sleepIn($(k).value) : num($(k).value); paintDeficit(); paintNutrition(); queueSave(); if (k === "weight") paintWeightHint(); }))
+  $("duration").addEventListener("input", () => {
+    if (!state.wt) return;
+    if ($("duration").value.trim()) state.wt.auto = false;
+    else { state.wt.auto = true; const m = state.wt.b ? Math.round((Date.parse(state.wt.b) - Date.parse(state.wt.a)) / 60000) + DUR_LAST : 0; if (m >= 10 && m <= 240) state.duration = m; }
+    paintDurHint(); queueSave();
+  });
+  $("duration").addEventListener("blur", () => { if (isNum(state.duration) && !$("duration").value.trim()) $("duration").value = String(state.duration); });;
   TXT.forEach((k) => $(k).addEventListener("input", () => { state[k] = $(k).value; queueSave(); }));
   [["runKm", "km"], ["runMin", "min"], ["runSec", "sec"], ["runElev", "elev"]].forEach(([id, k]) => $(id).addEventListener("input", () => {
     state.run = state.run || {}; state.run[k] = num($(id).value); $("pace").textContent = paceOf(state.run) || "—"; paintSeanceHero(); queueSave(); }));
@@ -2850,9 +2858,9 @@ sommeil: Somme</pre></li>
       paintSn();
       const openMenu = () => { setMenu = open ? null : mk; store.set("carnet-tech-seen", "1"); renderExercises(open ? "#sn-" + i + "-" + j : "#smb-" + i + "-" + j + "-" + kind); };
       sn.onclick = openMenu;
-      wIn.addEventListener("input", () => { st.w = num(wIn.value); row.classList.toggle("done", filled(st)); paintSn(); queueSave(); paintStat(card, ex, last); livePR(row, ex, st, i + "-" + j, true); });
+      wIn.addEventListener("input", () => { st.w = num(wIn.value); if (st.w != null) tickWorkout(); row.classList.toggle("done", filled(st)); paintSn(); queueSave(); paintStat(card, ex, last); livePR(row, ex, st, i + "-" + j, true); });
       rIn.addEventListener("input", () => {
-        st.r = num(rIn.value);
+        st.r = num(rIn.value); if (st.r != null) tickWorkout();
         // Même charge que la série d'avant (du même type) si la charge est vide : la valeur apparaît dans la case, modifiable.
         if (st.r != null && !isNum(st.w)) { const pw = ex.sets.slice(0, j).reverse().find((x) => isNum(x.w) && !!x.wu === wu); if (pw) { st.w = pw.w; wIn.value = show(st.w); } }
         row.classList.toggle("done", filled(st)); paintSn(); queueSave(); paintStat(card, ex, last); livePR(row, ex, st, i + "-" + j, true);
@@ -3297,6 +3305,7 @@ sommeil: Somme</pre></li>
     loaded = doc ? clone(doc) : { date: k };
     state = clone(loaded);
     NUM.forEach((f) => ($(f).value = fieldShow(f, state[f])));
+    paintDurHint();
     TXT.forEach((f) => ($(f).value = state[f] || ""));
     const t = todayKey(), tag = k === t ? "aujourd'hui" : k === shift(t, -1) ? "hier" : doc ? "enregistrée" : "pas encore saisie";
     $("dlabel").textContent = fmtLong(k); $("dlabel").appendChild(el("small", null, tag));
@@ -3323,7 +3332,7 @@ sommeil: Somme</pre></li>
   // hors ligne n'écrase jamais une saisie plus récente du même champ faite ailleurs.
   const OUTBOX_KEY = "carnet-outbox", CACHE_KEY = "carnet-cache", MARK_KEY = "carnet-mark", HIDE_KEY = "carnet-hide", META = ["date", "updatedAt", "ft"];
   const FATAL = ["invalid_argument", "quota_exceeded", "revoked", "not_granted", "capability_disabled", "capability_removed", "transform_error"];
-  const SEND_WAIT = (typeof window.__sendWait === "number" && window.__sendWait) || 20000, APP_V = "v43";
+  const SEND_WAIT = (typeof window.__sendWait === "number" && window.__sendWait) || 20000, APP_V = "v44";
   let outbox = {}, srv = {}, sending = {}, serverSeen = false, bootSlow = false, failures = 0, blocked = null, lastOk = null, cacheAt = null, pumpT = null, cacheT = null;
   let late = {}, gone = {}, lsOK = true, fragile = false, staged = false, bootInfo = null, diagSent = false;
   const sstore = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); return true; } catch (e) { return false; } } };
@@ -3391,6 +3400,31 @@ sommeil: Somme</pre></li>
   function stageNow() {
     const ch = diffFields(state, base);
     if (ch.length) { stage(cur, clone(state), ch); base = clone(state); loaded = clone(days[cur]); staged = true; }
+  }
+  // ---------- durée de séance automatique (demandée le 16 déc) ----------
+  // Le chrono part à la 1re série notée aujourd'hui et s'arrête à la dernière (+3 min pour la dernière série).
+  // Une série touchée plus de 30 min après la précédente (correction le soir) ne rallonge pas la séance.
+  // Si tu tapes la durée toi-même, elle n'est plus touchée ; vide la case pour revenir au chrono.
+  const DUR_LAST = 3;
+  function hm(iso) { return new Date(iso).toLocaleTimeString("fr-FR", { hour: "numeric", minute: "2-digit" }).replace(":", " h "); }
+  function tickWorkout() {
+    if (cur !== todayKey()) return;
+    const now = new Date().toISOString();
+    if (!state.wt) state.wt = isNum(state.duration) ? { a: now, auto: false } : { a: now };
+    if (state.wt.b && Date.parse(now) - Date.parse(state.wt.b) > 30 * 60000) return; // correction plus tard dans la journée : la séance est finie
+    state.wt.b = now;
+    if (state.wt.auto !== false) {
+      const m = Math.round((Date.parse(state.wt.b) - Date.parse(state.wt.a)) / 60000) + DUR_LAST;
+      if (m >= 10 && m <= 240) { state.duration = m; const f = $("duration"); if (f && document.activeElement !== f) f.value = String(m); }
+    }
+    paintDurHint();
+  }
+  function paintDurHint() {
+    const h = $("durhint"); if (!h) return; const w = state.wt;
+    if (!w || !w.a) { h.hidden = true; return; }
+    h.hidden = false;
+    h.textContent = w.auto === false ? "Durée tapée à la main. Vide la case pour reprendre le chrono (1re série à " + hm(w.a) + ")."
+      : "Chrono auto : 1re série à " + hm(w.a) + (w.b && Date.parse(w.b) - Date.parse(w.a) >= 60000 ? ", dernière à " + hm(w.b) : "") + ". Tu peux corriger la durée.";
   }
   function queueSave() { dirty = true; stageNow(); setStatus("Modifié…", "busy"); clearTimeout(saveTimer); saveTimer = setTimeout(doSave, 700); }
   function flushSave() { if (dirty) doSave(); }
