@@ -625,8 +625,9 @@ details.howto code { padding: 1px 5px; border-radius: 6px; background: var(--sur
 .plbtn .ico { width: 17px; height: 17px } .plbtn[aria-expanded="true"] { color: var(--accent) }
 .platebox { display: grid; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--sunk); border: 1px solid var(--line) }
 .plhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap } .platebox .seg button { height: 28px; padding: 0 10px; font-size: 12.5px }
+.plright { display: flex; align-items: center; gap: 4px } .platebox .plx { width: 36px; height: 36px }
 .plrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px } .plab { font-size: 12.5px; font-weight: 600; color: var(--muted); margin-right: 2px }
-.plate { display: inline-flex; align-items: center; height: 30px; padding: 0 11px; border-radius: 999px; background: var(--surface); border: 2px solid var(--accent); color: var(--ink); font: 700 14px var(--body); font-variant-numeric: tabular-nums }
+.disc { display: inline-flex; align-items: center; height: 30px; padding: 0 11px; border-radius: 999px; background: var(--surface); border: 2px solid var(--accent); color: var(--ink); font: 700 14px var(--body); font-variant-numeric: tabular-nums }
 .set input { height: 46px; padding: 0 8px; text-align: center }
 .exfoot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap }
 .addset { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px 0 10px; border-radius: 10px; border: 0; background: var(--accent-soft); color: var(--accent); font: 600 14px var(--body); cursor: pointer }
@@ -775,11 +776,11 @@ table.hist tbody tr:focus-visible { outline: 2px solid var(--accent); outline-of
 .sil path { fill: var(--b-base) }
 .mus { cursor: pointer; -webkit-tap-highlight-color: transparent }
 .mus .mf { fill: var(--mfill, var(--b-zero)); stroke: var(--b-base); stroke-width: 1.1; stroke-linejoin: round }
-.mus .ms, .relief, .crease, .ring { pointer-events: none }
+.mus .ms, .relief, .crease, .mus .ring { pointer-events: none }
 @media (hover: hover) { .mus:hover .mf { opacity: .88 } }
 /* muscle choisi : un aplat d'encre sous ses chefs, qui dessine le contour et les séparations */
-.ring { display: none }
-.ring path { fill: var(--ink); stroke: var(--ink); stroke-width: 4.4; stroke-linejoin: round }
+.mus .ring { display: none }
+.mus .ring path { fill: var(--ink); stroke: var(--ink); stroke-width: 4.4; stroke-linejoin: round }
 .mus.sel .ring, .mus:focus-visible .ring { display: inline }
 .mus.sel .ms { stroke: var(--surface); stroke-width: 1.1 }
 .mus:focus { outline: none }
@@ -3321,7 +3322,7 @@ sommeil: Somme</pre></li>
   // hors ligne n'écrase jamais une saisie plus récente du même champ faite ailleurs.
   const OUTBOX_KEY = "carnet-outbox", CACHE_KEY = "carnet-cache", MARK_KEY = "carnet-mark", HIDE_KEY = "carnet-hide", META = ["date", "updatedAt", "ft"];
   const FATAL = ["invalid_argument", "quota_exceeded", "revoked", "not_granted", "capability_disabled", "capability_removed", "transform_error"];
-  const SEND_WAIT = (typeof window.__sendWait === "number" && window.__sendWait) || 20000, APP_V = "v41";
+  const SEND_WAIT = (typeof window.__sendWait === "number" && window.__sendWait) || 20000, APP_V = "v42";
   let outbox = {}, srv = {}, sending = {}, serverSeen = false, bootSlow = false, failures = 0, blocked = null, lastOk = null, cacheAt = null, pumpT = null, cacheT = null;
   let late = {}, gone = {}, lsOK = true, fragile = false, staged = false, bootInfo = null, diagSent = false;
   const sstore = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); return true; } catch (e) { return false; } } };
@@ -5407,12 +5408,14 @@ sommeil: Somme</pre></li>
     const head = el("div", "plhead"); head.appendChild(el("b", null, show(w) + " " + unit));
     const sg = el("div", "seg"); sg.setAttribute("role", "group"); sg.setAttribute("aria-label", "Barre");
     [["Barre comprise", true], ["Sans barre", false]].forEach(([t, v]) => { const b = el("button", null, t); b.type = "button"; b.setAttribute("aria-pressed", String(wb === v)); b.onclick = () => { plateBar[i] = v; const nb = plateBox(st, unit, i, j); box.replaceWith(nb); }; sg.appendChild(b); });
-    head.appendChild(sg); box.appendChild(head);
+    const cl = iconBtn("x", "Fermer les disques"); cl.id = "plx-" + i + "-" + j; cl.classList.add("plx");
+    cl.onclick = () => { box.remove(); plateOpen = null; const pb = $("pl-" + i + "-" + j); if (pb) { pb.setAttribute("aria-expanded", "false"); pb.focus(); } };
+    const hr = el("div", "plright"); hr.append(sg, cl); head.appendChild(hr); box.appendChild(head);
     if (!P.out.length) box.appendChild(el("p", "hint", wb ? "Moins que la barre seule (" + P.bar + " " + unit + ")." : "Rien à mettre."));
     else {
       const row = el("div", "plrow"); row.appendChild(el("span", "plab", "Par côté"));
       const grp = {}; P.out.forEach((p) => { grp[p] = (grp[p] || 0) + 1; });
-      Object.keys(grp).map(Number).sort((a, b) => b - a).forEach((p) => { const c = el("span", "plate p" + String(p).replace(".", "_"), (grp[p] > 1 ? grp[p] + " × " : "") + show(p)); row.appendChild(c); });
+      Object.keys(grp).map(Number).sort((a, b) => b - a).forEach((p) => { const c = el("span", "disc p" + String(p).replace(".", "_"), (grp[p] > 1 ? grp[p] + " × " : "") + show(p)); row.appendChild(c); });
       box.appendChild(row);
       box.appendChild(el("p", "hint", show(Math.round(P.side * 100) / 100) + " " + unit + " de chaque côté" + (wb ? " + la barre de " + P.bar + " " + unit : "") + "." + (P.rest > 0 ? " Il manque " + show(P.rest) + " " + unit + " par côté : pas de disque assez petit." : "")));
     }
