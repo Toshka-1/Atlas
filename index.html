@@ -527,9 +527,10 @@ button:focus-visible, .linkbtn:focus-within { outline: 2px solid var(--accent); 
 .inp i { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 13px; font-weight: 500; color: var(--muted); pointer-events: none }
 
 /* choix */
+.spwrap { display: grid; gap: 6px; margin-top: 12px }
 .segrid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px }
 .segrid .chip { grid-column: span 2 }
-.segrid .chip:nth-child(n+7) { grid-column: span 2 }
+.segrid .chip:nth-child(n+7) { grid-column: span 3 }
 .chip { min-width: 0; height: 44px; padding: 0 6px; border-radius: 12px; border: 1px solid var(--line); background: var(--sunk); color: var(--ink); font: 600 14px var(--body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer }
 .chip.sugg { border: 1.5px dashed var(--accent); background: var(--accent-soft); color: var(--accent) }
 .chip[aria-pressed="true"] { border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink) }
@@ -626,6 +627,7 @@ details.howto code { padding: 1px 5px; border-radius: 6px; background: var(--sur
 .plbtn .ico { width: 17px; height: 17px } .plbtn[aria-expanded="true"] { color: var(--accent) }
 .platebox { display: grid; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--sunk); border: 1px solid var(--line) }
 .plhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap } .platebox .seg button { height: 28px; padding: 0 10px; font-size: 12.5px }
+.exmin { font-size: 12.5px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums }
 .plright { display: flex; align-items: center; gap: 4px } .platebox .plx { width: 36px; height: 36px }
 .plrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px } .plab { font-size: 12.5px; font-weight: 600; color: var(--muted); margin-right: 2px }
 .disc { display: inline-flex; align-items: center; height: 30px; padding: 0 11px; border-radius: 999px; background: var(--surface); border: 2px solid var(--accent); color: var(--ink); font: 700 14px var(--body); font-variant-numeric: tabular-nums }
@@ -1029,6 +1031,10 @@ input[type="date"] { width: 100%; min-width: 0; height: 48px; padding: 0 12px; b
     <div class="segrid" id="session"></div>
     <div class="gymrow" id="gymrow"></div>
     <p class="hint" id="suggest" hidden></p>
+    <div id="spwrap" class="spwrap" hidden>
+      <label class="f"><span class="lab">Objectif de la séance</span><input type="text" id="spgoal" placeholder="Ex. record au développé couché, 1 rep" autocomplete="off" maxlength="120"></label>
+      <p class="hint">Elle compte pour tes records et ta force (Suivi), mais ne sert jamais de repère à tes séances habituelles : ta prochaine Push garde ses charges.</p>
+    </div>
     <div id="durwrap" hidden>
       <label class="f"><span class="lab">Durée de la séance</span><span class="inp"><input type="text" inputmode="numeric" id="duration" placeholder="70" autocomplete="off"><i>min</i></span></label>
       <p class="hint" id="durhint" hidden></p>
@@ -1458,7 +1464,10 @@ sommeil: Somme</pre></li>
   const PH_DEFAULT = { phases: [{ p: "pdm", from: "2026-07-16" }, { p: "seche", from: SECHE_START }], defi: 7, tg: {} };
   let SET = JSON.parse(JSON.stringify(PH_DEFAULT)), evals = null;
   const ROT = ["Push 1", "Dos 1", "Jambes A", "Push 2", "Dos 2", "Jambes B"];
-  const SESSIONS = ROT.concat(["Course", "Sport", "Repos"]);
+  const SPECIAL = "Spéciale"; // séance à part (test de record…) : compte pour les records, jamais comme repère des séances habituelles
+  const SESSIONS = ROT.concat(["Course", "Sport", SPECIAL, "Repos"]);
+  const isStr = (s) => ROT.includes(s) || s === SPECIAL;
+  const spOut = (d, session) => !!d && d.session === SPECIAL && session !== SPECIAL;
   const BY_DAY = { 1: "Push 1", 2: "Dos 1", 3: "Jambes A", 4: "Push 2", 5: "Dos 2", 6: "Jambes B", 0: "Course" };
   // Séances types (programme de sèche). Dès qu'une séance est notée, c'est la dernière séance du même type qui sert de modèle.
   const TPL = {
@@ -1474,7 +1483,7 @@ sommeil: Somme</pre></li>
   const PAINS = ["Aucune", "Lombaires", "Fesse-cuisse", "Autre"];
   const POSES = ["Face", "Profil", "Dos", "Autre"];
   const NUM = ["kcal", "prot", "fat", "carbs", "water", "burn", "active", "steps", "duration", "sleep", "rhr", "hrv", "weight"];
-  const TXT = ["belt", "notes"];
+  const TXT = ["belt", "notes", "spgoal"];
   const VIEWS = ["seance", "jour", "corps", "hist", "ev"];
   const EVT = { normal: { n: "Normal", c: "t-normal" }, controle: { n: "Contrôlé", c: "t-ctrl" }, prot: { n: "Plein de protéines", c: "t-prot" }, libre: { n: "Libre", c: "t-libre" }, voyage: { n: "Voyage", c: "t-voy" } };
   const EV_MEALS = ["Matin", "Midi", "Soir"], EV_MAX = 62;
@@ -1579,7 +1588,18 @@ sommeil: Somme</pre></li>
     });
     return best;
   }
-  const volKg = (ex) => (isPl(ex.unit) ? 0 : (ex.sets || []).filter((s) => work(s) && isNum(s.w)).reduce((a, s) => a + toKg(s.w, ex.unit) * s.r, 0)); // en plaques : pas de kg à compter
+  // Unilatéral (un bras, une jambe, fentes) : la charge est soulevée de chaque côté, les reps comptent deux fois dans le tonnage.
+  // Reconnu au nom, ou réglé à la main dans le réglage de l'exercice (settings.uni { nom normalisé: true|false }).
+  const UNI_RX = /unilat|fente|bulgare|lunge|un bras|une jambe|1 bras|1 jambe/;
+  const uniAuto = (name) => UNI_RX.test(norm(name));
+  const isUni = (name) => { const o = (SET.uni || {})[norm(name)]; return o === true || o === false ? o : uniAuto(name); };
+  const volKg = (ex) => (isPl(ex.unit) ? 0 : (ex.sets || []).filter((s) => work(s) && isNum(s.w)).reduce((a, s) => a + toKg(s.w, ex.unit) * s.r, 0) * (isUni(ex.name) ? 2 : 1)); // en plaques : pas de kg à compter
+  function setUni(name, v) {
+    const k = norm(name); if (!k) return;
+    const next = clone(SET), U = Object.assign({}, next.uni || {});
+    if (v === uniAuto(name)) delete U[k]; else U[k] = v;
+    next.uni = U; next.updatedAt = new Date().toISOString(); applySettings(next);
+  }
   function setsText(ex) {
     const f = (ex.sets || []).filter(work), weighted = f.some((s) => isNum(s.w));
     const tq = f.map((s, i) => (techOf(s) ? (i === f.length - 1 ? "fini" : ord(i)) + " en " + TECH_N[s.t].toLowerCase() : "")).filter(Boolean);
@@ -1637,11 +1657,11 @@ sommeil: Somme</pre></li>
   const linkKey = (name, machine) => norm(name) + (machC(name, machine) ? "|" + machC(name, machine) : "");
   function linkInfo(name, before, session, machine, unit) {
     const r = { auto: false, linked: false, other: null, forced: null };
-    if (!session || machine === "*" || !norm(name)) return r;
+    if (!session || session === SPECIAL || machine === "*" || !norm(name)) return r;
     const nn = norm(name); let mine = null;
     for (const k of pastDays(before)) {
       if (mine && r.other) break;
-      const dd = days[k], w = dd.workout; if (!Array.isArray(w)) continue;
+      const dd = days[k], w = dd.workout; if (!Array.isArray(w) || spOut(dd, session)) continue;
       const e = w.find((x) => norm(x.name) === nn && sameMach(x, machine) && (unit === undefined || sameFam(x.unit, unit)) && !isOld(dd, x) && (x.sets || []).some(work)); if (!e) continue;
       if (dd.session === session) { if (!mine) mine = e; } else if (!r.other && dd.session) r.other = { e, k, s: dd.session };
     }
@@ -1664,7 +1684,7 @@ sommeil: Somme</pre></li>
     const nn = norm(name); if (!nn) return null;
     const find = (strict) => {
       for (const k of pastDays(before)) {
-        const d = days[k], w = d.workout; if (!Array.isArray(w) || (strict && !sameSess(d, session))) continue;
+        const d = days[k], w = d.workout; if (!Array.isArray(w) || spOut(d, session) || (strict && !sameSess(d, session))) continue;
         const ex = w.find((e) => norm(e.name) === nn && sameMach(e, machine) && (unit === undefined || sameFam(e.unit, unit)) && !isOld(d, e) && (e.sets || []).some(work));
         if (ex) return { key: k, ex };
       }
@@ -1678,7 +1698,7 @@ sommeil: Somme</pre></li>
     const collect = (strict) => {
       const out = [];
       for (const k of pastDays(before)) {
-        const d = days[k], w = d.workout; if (!Array.isArray(w) || (strict && !sameSess(d, session))) continue;
+        const d = days[k], w = d.workout; if (!Array.isArray(w) || spOut(d, session) || (strict && !sameSess(d, session))) continue;
         let b = null; w.filter((e) => norm(e.name) === nn && sameMach(e, machine) && (unit === undefined || sameFam(e.unit, unit)) && !isOld(d, e)).forEach((e) => { const x = bestOf(e); if (x && x.weighted && (b == null || x.e > b)) b = x.e; });
         if (b != null) out.push(b);
       }
@@ -1795,7 +1815,7 @@ sommeil: Somme</pre></li>
       e.ps.textContent = v != null && cur < SECHE_START ? "avant sèche" : st.t;
       e.btn.setAttribute("aria-label", p.label + " : " + (v == null ? "pas encore noté" : fmtN(v) + p.unit + ", " + st.t) + ". Toucher pour modifier.");
     });
-    const s = state.session, ws = ROT.includes(s) ? workoutStats() : null;
+    const s = state.session, ws = isStr(s) ? workoutStats() : null;
     let sv = s || "À choisir";
     if (ws && ws.sets) sv += " · " + ws.sets + " " + plural(ws.sets, "série", "séries");
     else if (s === "Course" && state.run && isNum(state.run.km)) sv += " · " + show(state.run.km) + " km";
@@ -1809,13 +1829,13 @@ sommeil: Somme</pre></li>
   // Résumé de fin de séance (demandé le 3 déc) : par exercice, monté / tenu / en baisse par rapport à la dernière fois.
   function paintSummary() {
     const card = $("summcard"), box = $("summbody"), s = state.session;
-    const w = ROT.includes(s) && Array.isArray(state.workout) ? state.workout : [];
+    const w = isStr(s) && Array.isArray(state.workout) ? state.workout : [];
     const done = w.filter((ex) => (ex.sets || []).some(work));
     card.hidden = !done.length; box.innerHTML = ""; if (!done.length) return;
     const lk = lastSessionKey(s, cur);
     $("summaside").textContent = lk ? "vs " + s + " du " + fmtDM(lk) : "première " + s;
     const st = workoutStats(), cnt = { up: [], keep: [], down: [], first: [] };
-    const ul = el("ul", "summlist");
+    const ul = el("ul", "summlist"), MN = exMinutes(state.workout, state.wt);
     done.forEach((ex) => {
       const b = bestOf(ex), unit = ex.unit || "kg";
       let prev = null;
@@ -1828,7 +1848,7 @@ sommeil: Somme</pre></li>
       else if (b && prev) { const dd = ((b.e - prev) / prev) * 100; if (Math.abs(dd) < TOL || (!b.weighted && Math.abs(b.e - prev) <= Math.max(1, prev * 0.1))) { cls = "keep"; txt = "✓ tenu"; } else if (dd > 0) { cls = "up"; txt = "▲ +" + fmtN(dd, 1) + " %"; } else { cls = "down"; txt = "▼ −" + fmtN(-dd, 1) + " %"; } }
       cnt[cls].push(ex.name);
       const li = el("li"), nm = el("div");
-      nm.append(el("b", null, exLabel(ex)), el("span", null, b ? (b.weighted ? "meilleure " + setLabel(b.st) + (isPl(unit) ? " plaques" : " " + unit) : b.st.r + " reps") : ""));
+      nm.append(el("b", null, exLabel(ex)), el("span", null, [b ? (b.weighted ? "meilleure " + setLabel(b.st) + (isPl(unit) ? " plaques" : " " + unit) : b.st.r + " reps") : "", MN.get(ex) ? "⏱ " + MN.get(ex) + " min" : ""].filter(Boolean).join(" · ")));
       li.append(nm, el("span", "summv " + cls, (isRecord(ex) ? "🏆 " : "") + txt));
       ul.appendChild(li);
     });
@@ -1851,10 +1871,11 @@ sommeil: Somme</pre></li>
   }
   function paintSeanceHero() {
     paintSummary();
-    const s = state.session, strength = ROT.includes(s), nm = $("hsname");
+    const s = state.session, strength = isStr(s), nm = $("hsname");
     nm.textContent = s || "Séance à choisir"; nm.classList.toggle("none", !s);
     let sub;
     if (!s) { const sg = suggestion(cur); sub = "Suggestion : " + sg.s + (sg.after ? ", après " + sg.after + " (" + fmtShort(sg.key) + ")" : "") + "."; }
+    else if (s === SPECIAL) sub = (state.spgoal && state.spgoal.trim() ? "Objectif : " + state.spgoal.trim() + ". " : "Test de record ou séance à part. ") + "Elle compte pour tes records, pas pour les repères de tes séances.";
     else if (strength) { const lk = lastSessionKey(s, cur); sub = lk ? "Dernière " + s + " : " + fmtLong(lk) + ". Ses charges s'affichent en gris dans chaque case." : "Première " + s + " du carnet" + (workoutStats().sets ? "." : " : exercices du programme de sèche."); }
     else if (s === "Course") sub = "Allure conseillée en sèche : 6:45-7:15 /km, en pouvant parler.";
     else if (s === "Sport") sub = "Activité hors musculation. Sa dépense est déjà dans ta montre.";
@@ -1885,14 +1906,14 @@ sommeil: Somme</pre></li>
     paintDurHint(); queueSave();
   });
   $("duration").addEventListener("blur", () => { if (isNum(state.duration) && !$("duration").value.trim()) $("duration").value = String(state.duration); });;
-  TXT.forEach((k) => $(k).addEventListener("input", () => { state[k] = $(k).value; queueSave(); }));
+  TXT.forEach((k) => $(k).addEventListener("input", () => { state[k] = $(k).value; queueSave(); if (k === "spgoal") paintSeanceHero(); }));
   [["runKm", "km"], ["runMin", "min"], ["runSec", "sec"], ["runElev", "elev"]].forEach(([id, k]) => $(id).addEventListener("input", () => {
     state.run = state.run || {}; state.run[k] = num($(id).value); $("pace").textContent = paceOf(state.run) || "—"; paintSeanceHero(); queueSave(); }));
 
   function pickSession(o) {
     state.session = state.session === o ? null : o;
-    if (ROT.includes(state.session) && !state.gym && cur >= todayKey()) state.gym = curGymId();
-    if (ROT.includes(state.session)) { if (!hasFilled(state.workout)) { state.workout = getTemplate(state.session, cur); state.workoutFor = state.session; } }
+    if (isStr(state.session) && !state.gym && cur >= todayKey()) state.gym = curGymId();
+    if (isStr(state.session)) { if (!hasFilled(state.workout)) { state.workout = getTemplate(state.session, cur); state.workoutFor = state.session; } }
     else if (!hasFilled(state.workout)) { delete state.workout; delete state.workoutFor; }
     paintChoices(); renderWorkout(); queueSave();
   }
@@ -1931,7 +1952,7 @@ sommeil: Somme</pre></li>
     const changed = id !== gymAt(cur);
     if (cur >= todayKey() || state.gym) { state.gym = id; queueSave(); flushSave(); }
     if (SET.gym !== id && cur >= todayKey()) { const next = clone(SET); next.gym = id; next.updatedAt = new Date().toISOString(); applySettings(next); }
-    if (changed && ROT.includes(state.session) && !hasFilled(state.workout)) { state.workout = getTemplate(state.session, cur); state.workoutFor = state.session; queueSave(); }
+    if (changed && isStr(state.session) && !hasFilled(state.workout)) { state.workout = getTemplate(state.session, cur); state.workoutFor = state.session; queueSave(); }
     paintGyms(); renderWorkout();
     if (changed) toast("Salle : " + gymById(id).name + ". Repères de cette salle.");
   }
@@ -2394,7 +2415,7 @@ sommeil: Somme</pre></li>
     const nn = norm(name), from = phaseFrom(before) || SECHE_START, out = []; if (!nn) return out;
     const own = session && !linkedAcross(name, before, session, machine, unit);
     for (const k of pastDays(before)) {
-      if (k < from) break; if (own && days[k].session !== session) continue;
+      if (k < from) break; if (spOut(days[k], session) || (own && days[k].session !== session)) continue;
       (Array.isArray(days[k].workout) ? days[k].workout : []).forEach((e) => {
         if (norm(e.name) !== nn || !sameMach(e, machine) || !sameFam(e.unit, unit) || isOld(days[k], e)) return;
         (e.sets || []).filter(work).forEach((st, j) => { if (!out[j] || heavier(st, out[j].st)) out[j] = { st, u: e.unit || "kg", k }; });
@@ -2598,8 +2619,8 @@ sommeil: Somme</pre></li>
 
   // ---------- séance ----------
   function renderWorkout() {
-    const s = state.session, strength = ROT.includes(s);
-    $("strength").hidden = !strength; $("run").hidden = s !== "Course"; $("sport").hidden = s !== "Sport"; $("durwrap").hidden = !strength; $("perfcard").hidden = !(strength || s === "Course" || s === "Sport");
+    const s = state.session, strength = isStr(s);
+    $("strength").hidden = !strength; $("run").hidden = s !== "Course"; $("sport").hidden = s !== "Sport"; $("spwrap").hidden = s !== SPECIAL; $("durwrap").hidden = !strength; $("perfcard").hidden = !(strength || s === "Course" || s === "Sport");
     if (s === "Sport") renderSport();
     if (strength && !Array.isArray(state.workout)) { state.workout = getTemplate(s, cur); state.workoutFor = s; }
     if (s === "Course") renderRun();
@@ -2651,18 +2672,19 @@ sommeil: Somme</pre></li>
   // Record (demandé le 9 déc) : la charge la plus lourde, puis le plus de reps à cette charge. 200×6 bat 190×8.
   const heavier = (a, b) => (isNum(a.w) && a.w > 0 ? (!(isNum(b.w) && b.w > 0) || a.w > b.w || (a.w === b.w && a.r > b.r)) : !(isNum(b.w) && b.w > 0) && a.r > b.r);
   function topSet(e) { let t = null; (e.sets || []).filter(work).forEach((st) => { if (!t || heavier(st, t)) t = st; }); return t; }
-  function recordFor(name, machine, unit, before, session) {
+  function recordFor(name, machine, unit, before, session, ctx) {
+    const cs = ctx === undefined ? session : ctx; // séance d'où l'on regarde (une Spéciale ne compte que pour les Spéciales)
     const nn = norm(name); let best = null; if (!nn) return null;
     const own = session && !linkedAcross(name, before, session, machine, unit); // configuration propre à cette séance (militaire Push 1 ≠ Push 2)
     for (const k of pastDays(before)) {
-      if (own && days[k].session !== session) continue;
+      if (spOut(days[k], cs) || (own && days[k].session !== session)) continue;
       (Array.isArray(days[k].workout) ? days[k].workout : []).forEach((e) => {
         if (norm(e.name) !== nn || !sameMach(e, machine) || !sameFam(e.unit, unit) || isOld(days[k], e)) return;
         const t = topSet(e); if (!t) return;
         if (!best || heavier(t, best.st)) best = { st: t, k, u: e.unit || "kg" };
       });
     }
-    if (own && !best) return recordFor(name, machine, unit, before); // jamais faite dans cette séance : toutes séances
+    if (own && !best) return recordFor(name, machine, unit, before, null, cs); // jamais faite dans cette séance : toutes séances
     return best;
   }
   function lastNote(name, before) {
@@ -2677,7 +2699,7 @@ sommeil: Somme</pre></li>
     if (ordering && w.length > 1) return renderOrder(list, focusSel);
     ordering = false; $("reorder").hidden = w.length < 2;
     if (!w.length) { const c = el("div", "card"); c.appendChild(el("p", "empty", "Aucun exercice pour l'instant. Ajoute le premier ci-dessous.")); list.appendChild(c); }
-    w.forEach((ex, i) => list.appendChild(exCard(ex, i)));
+    w.forEach((ex, i) => list.appendChild(exCard(ex, i))); paintExMins();
     $("replace").hidden = !(hasFilled(w) && state.workoutFor && state.workoutFor !== state.session);
     $("replace").textContent = "Remplacer par les exercices de " + state.session;
     fillDatalist(); paintSeanceHero();
@@ -2700,11 +2722,12 @@ sommeil: Somme</pre></li>
       toast((removed.name || "Exercice") + " retiré", () => { state.workout.splice(i, 0, removed); queueSave(); renderExercises(); }); };
     head.append(name, cfg, unit, del); card.appendChild(head);
     const rc = recordFor(ex.name, ex.machine, unitTxt, cur, state.session), lnx = lastNote(ex.name, cur);
-    if (rc || lnx) {
-      const top = el("div", "extop");
+    {
+      const top = el("div", "extop"); top.id = "extop-" + i;
+      const xm = el("span", "exmin"); xm.id = "exmin-" + i; xm.hidden = true; top.appendChild(xm);
       if (rc) top.appendChild(el("span", "exrec", "🏆 Record : " + (isNum(rc.st.w) && rc.st.w > 0 ? setLabel(rc.st) + " " + (isPl(rc.u) ? "plaques" : rc.u) : rc.st.r + " reps") + " · " + fmtDMY(rc.k)));
       if (lnx) top.appendChild(el("span", "exnx", "📝 " + fmtShort(lnx.k) + " : " + lnx.t));
-      card.appendChild(top);
+      top.hidden = !(rc || lnx); card.appendChild(top);
     }
     if (ex.name && !(ex.sets || []).some(filled) && !(pickOpen && pickOpen.i === i) && !swapped(ex)) {
       const na = el("button", "nadispo", "⇄ Pas dispo ? Remplacer"); na.type = "button"; na.id = "na-" + i;
@@ -2744,6 +2767,16 @@ sommeil: Somme</pre></li>
       mb.appendChild(el("p", "hint", ml ? "Petit changement : repère, record et courbe de l'habituelle continuent." : "Machine vraiment différente : elle a son propre repère et son record."));
       ned.appendChild(mb);
     } else ned.appendChild(el("p", "hint", "Autre machine ou petit détail (prise, poulie, tempo) : choisis-la ci-dessus, puis dis si les charges sont comparables. Le réglage, lui, ne change jamais la comparaison."));
+    if (norm(ex.name) && !pl) {
+      const ub = el("div", "linkbox"), sg3 = el("div", "seg"), u0 = isUni(ex.name);
+      sg3.setAttribute("role", "group"); sg3.setAttribute("aria-label", "Unilatéral");
+      ub.appendChild(el("p", null, "Un côté à la fois (un bras, une jambe, fentes) ?"));
+      [["Unilatéral", true], ["Les deux ensemble", false]].forEach(([t, v]) => { const b = el("button", null, t); b.type = "button"; b.id = "uni-" + (v ? "y" : "n") + "-" + i; b.setAttribute("aria-pressed", String(u0 === v));
+        b.onclick = () => { setUni(ex.name, v); renderExercises(); const c = $("cfg-" + i); if (c) c.click(); const f = $("uni-" + (v ? "y" : "n") + "-" + i); if (f) f.focus(); }; sg3.appendChild(b); });
+      ub.appendChild(sg3);
+      ub.appendChild(el("p", "hint", u0 ? "Tes reps comptent deux fois dans le tonnage (les deux côtés). Les repères et records, eux, ne changent pas." : "Charge × reps, comptées une fois dans le tonnage."));
+      ned.appendChild(ub);
+    }
     { const sv = state.session && norm(ex.name) ? sinceOf(state.session, ex.name, ex.machine) : null;
       if (state.session && norm(ex.name)) {
         const nb = el("div", "linkbox");
@@ -2852,15 +2885,15 @@ sommeil: Somme</pre></li>
       const tk = techOf(st), mk = cur + "|" + i + "-" + j, open = setMenu === mk, kind = wu ? "wu" : tk || "n";
       sn.setAttribute("aria-expanded", open ? "true" : "false"); if (open) sn.setAttribute("aria-controls", "sm-" + i + "-" + j);
       const paintSn = () => {
-        let v = setVerdict(st, tgt, unitTxt, tUnit); if (!wu && v !== "up" && v !== "low" && drifts(st, pbs[idx], unitTxt)) v = "drift"; sn.dataset.v = v || "";
+        let v = state.session === SPECIAL ? "" : setVerdict(st, tgt, unitTxt, tUnit); if (state.session !== SPECIAL && !wu && v !== "up" && v !== "low" && drifts(st, pbs[idx], unitTxt)) v = "drift"; sn.dataset.v = v || "";
         sn.setAttribute("aria-label", (wu ? "Échauffement" : "Série " + (idx + 1)) + (tk ? ", en " + TECH_N[tk].toLowerCase() : "") + (v ? ", " + VLABEL[v] + " par rapport à la dernière fois" : "") + ". Toucher pour choisir le type de série");
       };
       paintSn();
       const openMenu = () => { setMenu = open ? null : mk; store.set("carnet-tech-seen", "1"); renderExercises(open ? "#sn-" + i + "-" + j : "#smb-" + i + "-" + j + "-" + kind); };
       sn.onclick = openMenu;
-      wIn.addEventListener("input", () => { st.w = num(wIn.value); if (st.w != null) tickWorkout(); row.classList.toggle("done", filled(st)); paintSn(); queueSave(); paintStat(card, ex, last); livePR(row, ex, st, i + "-" + j, true); });
+      wIn.addEventListener("input", () => { st.w = num(wIn.value); if (st.w != null) tickWorkout(ex); row.classList.toggle("done", filled(st)); paintSn(); queueSave(); paintStat(card, ex, last); livePR(row, ex, st, i + "-" + j, true); });
       rIn.addEventListener("input", () => {
-        st.r = num(rIn.value); if (st.r != null) tickWorkout();
+        st.r = num(rIn.value); if (st.r != null) tickWorkout(ex);
         // Même charge que la série d'avant (du même type) si la charge est vide : la valeur apparaît dans la case, modifiable.
         if (st.r != null && !isNum(st.w)) { const pw = ex.sets.slice(0, j).reverse().find((x) => isNum(x.w) && !!x.wu === wu); if (pw) { st.w = pw.w; wIn.value = show(st.w); } }
         row.classList.toggle("done", filled(st)); paintSn(); queueSave(); paintStat(card, ex, last); livePR(row, ex, st, i + "-" + j, true);
@@ -3332,7 +3365,7 @@ sommeil: Somme</pre></li>
   // hors ligne n'écrase jamais une saisie plus récente du même champ faite ailleurs.
   const OUTBOX_KEY = "carnet-outbox", CACHE_KEY = "carnet-cache", MARK_KEY = "carnet-mark", HIDE_KEY = "carnet-hide", META = ["date", "updatedAt", "ft"];
   const FATAL = ["invalid_argument", "quota_exceeded", "revoked", "not_granted", "capability_disabled", "capability_removed", "transform_error"];
-  const SEND_WAIT = (typeof window.__sendWait === "number" && window.__sendWait) || 20000, APP_V = "v44";
+  const SEND_WAIT = (typeof window.__sendWait === "number" && window.__sendWait) || 20000, APP_V = "v45";
   let outbox = {}, srv = {}, sending = {}, serverSeen = false, bootSlow = false, failures = 0, blocked = null, lastOk = null, cacheAt = null, pumpT = null, cacheT = null;
   let late = {}, gone = {}, lsOK = true, fragile = false, staged = false, bootInfo = null, diagSent = false;
   const sstore = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); return true; } catch (e) { return false; } } };
@@ -3407,17 +3440,40 @@ sommeil: Somme</pre></li>
   // Si tu tapes la durée toi-même, elle n'est plus touchée ; vide la case pour revenir au chrono.
   const DUR_LAST = 3;
   function hm(iso) { return new Date(iso).toLocaleTimeString("fr-FR", { hour: "numeric", minute: "2-digit" }).replace(":", " h "); }
-  function tickWorkout() {
+  function tickWorkout(ex) {
     if (cur !== todayKey()) return;
     const now = new Date().toISOString();
     if (!state.wt) state.wt = isNum(state.duration) ? { a: now, auto: false } : { a: now };
     if (state.wt.b && Date.parse(now) - Date.parse(state.wt.b) > 30 * 60000) return; // correction plus tard dans la journée : la séance est finie
     state.wt.b = now;
+    if (ex) { if (!ex.ta) ex.ta = now; ex.tb = now; setTimeout(paintExMins, 0); }
     if (state.wt.auto !== false) {
       const m = Math.round((Date.parse(state.wt.b) - Date.parse(state.wt.a)) / 60000) + DUR_LAST;
       if (m >= 10 && m <= 240) { state.duration = m; const f = $("duration"); if (f && document.activeElement !== f) f.value = String(m); }
     }
     paintDurHint();
+  }
+  // Minutes par exercice : de sa 1re série à la 1re série de l'exercice suivant (repos compris) ; le dernier va jusqu'à la fin de séance.
+  function exMinutes(list, wt) {
+    const out = new Map(), L = (Array.isArray(list) ? list : []).filter((e) => e && e.ta).sort((a, b) => a.ta.localeCompare(b.ta));
+    if (!L.length) return out;
+    const end = Math.max(...L.map((e) => Date.parse(e.tb || e.ta)), wt && wt.b ? Date.parse(wt.b) : 0) + 3 * 60000; // + la dernière série
+    L.forEach((e, n) => { const a = Date.parse(e.ta), b = n + 1 < L.length ? Date.parse(L[n + 1].ta) : end, m = Math.round((b - a) / 60000); if (m >= 1 && m <= 120) out.set(e, m); });
+    return out;
+  }
+  function lastMinFor(ex) {
+    const l = ex && ex.name ? lastFor(ex.name, cur, state.session, ex.machine, ex.unit || "kg") : null; if (!l || !l.ex.ta) return null;
+    return exMinutes(days[l.key].workout, days[l.key].wt).get(days[l.key].workout.find((e) => e.ta === l.ex.ta)) || null;
+  }
+  function paintExMins() {
+    const M = exMinutes(state.workout, state.wt);
+    (state.workout || []).forEach((ex, i) => {
+      const xm = $("exmin-" + i), top = $("extop-" + i); if (!xm || !top) return;
+      const m = M.get(ex);
+      if (!m) { xm.hidden = true; top.hidden = top.children.length <= 1; return; }
+      const lm = lastMinFor(ex);
+      xm.textContent = "⏱ " + m + " min" + (lm ? " (dernière fois " + lm + ")" : ""); xm.hidden = false; top.hidden = false;
+    });
   }
   function paintDurHint() {
     const h = $("durhint"); if (!h) return; const w = state.wt;
@@ -3977,7 +4033,7 @@ sommeil: Somme</pre></li>
     if (ks.length < 7) return null;
     const r = { Y, ks, first: ks[0], last: ks[ks.length - 1], n: ks.length };
     // séances
-    r.str = ks.filter((k) => ROT.includes(D(k).session)).length;
+    r.str = ks.filter((k) => isStr(D(k).session)).length;
     r.runs = ks.filter((k) => D(k).session === "Course").length;
     r.train = ks.filter((k) => D(k).session && D(k).session !== "Repos").length;
     let st = 0, best = 0, prev = null;
@@ -5036,7 +5092,7 @@ sommeil: Somme</pre></li>
   function addToToday(name) { // ajoute l'exercice à la séance du jour (3 séries vides)
     const t = todayKey();
     if (cur !== t) loadDay(t);
-    if (!ROT.includes(state.session)) { switchView("seance"); $("newex").value = name; toast("Choisis ta séance du jour, puis touche Ajouter.", null); return; }
+    if (!isStr(state.session)) { switchView("seance"); $("newex").value = name; toast("Choisis ta séance du jour, puis touche Ajouter.", null); return; }
     if ((state.workout || []).some((e) => norm(e.name) === norm(name))) { switchView("seance"); toast(name + " est déjà dans ta séance.", null); return; }
     state.workout = state.workout || [];
     state.workout.push({ name, unit: unitFor(name, t), sets: blank(3) });
@@ -5618,6 +5674,10 @@ sommeil: Somme</pre></li>
         return x;
       });
       if (R.length) out.recipes = R;
+    }
+    if (o.uni && typeof o.uni === "object") {
+      const U = {}; Object.keys(o.uni).slice(0, 300).forEach((k) => { if ((o.uni[k] === true || o.uni[k] === false) && k.trim()) U[k] = o.uni[k]; });
+      if (Object.keys(U).length) out.uni = U;
     }
     if (o.mlink && typeof o.mlink === "object") {
       const L = {}; Object.keys(o.mlink).slice(0, 300).forEach((k) => { if (o.mlink[k] === true && k.trim()) L[k] = true; });
