@@ -1548,18 +1548,22 @@ sommeil: Somme</pre></li>
   function nextMonday(k) { return shift(k, (8 - parseKey(k).getDay()) % 7); }
   function phaseAt(k) { let p = "pdm"; (SET.phases || []).forEach((x) => { if (x.from <= k) p = x.p; }); return p; }
   function phaseFrom(k) { let f = null; (SET.phases || []).forEach((x) => { if (x.from <= k) f = x.from; }); return f; }
+  function phaseEntry(k) { let e = null; (SET.phases || []).forEach((x) => { if (x.from <= k) e = x; }); return e; } // période en cours : peut avoir un nom (n) et ses propres cibles (tg)
+  function phaseNext(k) { return (SET.phases || []).find((x) => x.from > k) || null; }
   function phaseLabel(k) {
     if (k >= MIAMI[0] && k <= MIAMI[1]) return "Miami · entretien";
     const p = phaseAt(k), f = phaseFrom(k);
     if (k < SECHE_START && p === "pdm") return "Masse · avant le carnet";
-    return PH[p].name + (f ? " · jour " + (Math.round((parseKey(k) - parseKey(f)) / 864e5) + 1) : "");
+    const pe = phaseEntry(k);
+    return PH[p].name + (pe && pe.n ? " (" + pe.n + ")" : "") + (f ? " · jour " + (Math.round((parseKey(k) - parseKey(f)) / 864e5) + 1) : "");
   }
   function burnAvg() { // dépense moyenne de la montre sur les 14 derniers jours notés
     const v = Object.keys(days).sort().map((k) => days[k]).filter((d) => isNum(d.burn)).map((d) => d.burn).slice(-14);
     return v.length >= 5 ? v.reduce((a, b) => a + b, 0) / v.length : null;
   }
-  function tgFor(p) { // cibles d'une phase : les tiennes si tu les as changées, sinon celles par défaut
-    const t = Object.assign({}, PH[p].tg, (SET.tg && SET.tg[p]) || {});
+  function tgFor(p, k) { // cibles d'une phase : les tiennes si tu les as changées, sinon celles par défaut ; une période peut avoir les siennes (k = date)
+    const pe = k ? phaseEntry(k) : null;
+    const t = Object.assign({}, PH[p].tg, (SET.tg && SET.tg[p]) || {}, pe && pe.p === p && pe.tg ? pe.tg : {});
     if (!isNum(t.kcal)) { const b = burnAvg(); t.kcal = Math.round(((b || 3400) - (t.defLo + t.defHi) / 2) / 50) * 50; t.auto = true; }
     if (t.protLo > t.protHi) { const x = t.protLo; t.protLo = t.protHi; t.protHi = x; }
     return t;
@@ -1569,7 +1573,7 @@ sommeil: Somme</pre></li>
     return t.defLo >= 0 ? "déficit " + t.defLo + "-" + t.defHi + " kcal" : t.defHi <= 0 ? "surplus " + (-t.defHi) + "-" + (-t.defLo) + " kcal" : "équilibre, ±" + Math.max(-t.defLo, t.defHi) + " kcal";
   }
   function applyTargets() {
-    const t = tgFor(phaseAt(cur));
+    const t = tgFor(phaseAt(cur), cur);
     T.kcal = t.kcal; T.protLo = t.protLo; T.protHi = t.protHi; T.prot = Math.round((t.protLo + t.protHi) / 2); T.fat = t.fat; T.defLo = t.defLo; T.defHi = t.defHi;
     CARB_T = Math.max(0, Math.round((T.kcal - T.prot * 4 - T.fat * 9) / 4));
     PLATES.forEach((x) => { x.t = x.k === "kcal" ? T.kcal : x.k === "prot" ? T.prot : x.k === "fat" ? T.fat : CARB_T; });
@@ -1776,7 +1780,7 @@ sommeil: Somme</pre></li>
   }
   function defOf(d, ra) { const b = burnOf(d, ra); return b && isNum(d.kcal) ? { v: Math.round(b.v - d.kcal), est: b.est, burn: b.v } : null; }
   function defClass(v, k) { // couleur d'un écart dépense − mangé, selon la phase du jour (celui affiché par défaut)
-    const p = phaseAt(k || cur), t = k ? tgFor(p) : T;
+    const p = phaseAt(k || cur), t = k ? tgFor(p, k) : T;
     if (v >= t.defLo - 100 && v <= t.defHi + 150) return "good";
     if (p === "seche") return v < 0 || v > 1100 ? "bad" : "warn";
     if (p === "pdm") return v > 150 || v < t.defLo - 500 ? "bad" : "warn";
@@ -2017,7 +2021,7 @@ sommeil: Somme</pre></li>
     const mon = mondayOf(cur), t0 = todayKey(), ra = restAvg();
     let budget = 0, eaten = 0, defT = 0, defDone = 0, nDef = 0, nNoted = 0;
     const rows = [0, 1, 2, 3, 4, 5, 6].map((i) => {
-      const k = shift(mon, i), tg = tgFor(phaseAt(k)), d = k === cur ? state : days[k] || {};
+      const k = shift(mon, i), tg = tgFor(phaseAt(k), k), d = k === cur ? state : days[k] || {};
       const kc = isNum(d.kcal) && d.kcal > 0 ? d.kcal : null, plan = isNum(d.planK) && d.planK > 0 ? d.planK : null, df = defOf(d, ra);
       const mid = (tg.defLo + tg.defHi) / 2, past = k < t0, eb = expBurn(k);
       budget += tg.kcal; defT += mid;
@@ -2043,7 +2047,7 @@ sommeil: Somme</pre></li>
   }
   const r10 = (x) => Math.round(x / 10) * 10, r50 = (x) => Math.round(x / 50) * 50;
   function paintBudget() {
-    const w = weekData(), box = $("budget"), tgNow = tgFor(phaseAt(cur));
+    const w = weekData(), box = $("budget"), tgNow = tgFor(phaseAt(cur), cur);
     $("budaside").textContent = fmtDM(w.mon) + " → " + fmtDM(shift(w.mon, 6));
     box.innerHTML = "";
     const top = el("div", "budnum"), sub = el("p", "budsub");
@@ -3365,7 +3369,7 @@ sommeil: Somme</pre></li>
   // hors ligne n'écrase jamais une saisie plus récente du même champ faite ailleurs.
   const OUTBOX_KEY = "carnet-outbox", CACHE_KEY = "carnet-cache", MARK_KEY = "carnet-mark", HIDE_KEY = "carnet-hide", META = ["date", "updatedAt", "ft"];
   const FATAL = ["invalid_argument", "quota_exceeded", "revoked", "not_granted", "capability_disabled", "capability_removed", "transform_error"];
-  const SEND_WAIT = (typeof window.__sendWait === "number" && window.__sendWait) || 20000, APP_V = "v46";
+  const SEND_WAIT = (typeof window.__sendWait === "number" && window.__sendWait) || 20000, APP_V = "v47";
   let outbox = {}, srv = {}, sending = {}, serverSeen = false, bootSlow = false, failures = 0, blocked = null, lastOk = null, cacheAt = null, pumpT = null, cacheT = null;
   let late = {}, gone = {}, lsOK = true, fragile = false, staged = false, bootInfo = null, diagSent = false;
   const sstore = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); return true; } catch (e) { return false; } } };
@@ -3604,7 +3608,7 @@ sommeil: Somme</pre></li>
   // ---------- suivi ----------
   function color(d) {
     if (n(d.kcal) == null || n(d.prot) == null) return "none";
-    const t = !d.date || d.date === cur ? T : tgFor(phaseAt(d.date)); // chaque jour avec les cibles de sa phase
+    const t = !d.date || d.date === cur ? T   : tgFor(phaseAt(d.date), d.date); // chaque jour avec les cibles de sa phase
     if (Math.abs(d.kcal - t.kcal) <= 150 && d.prot >= t.protLo - 10) return "good";
     if (d.kcal > t.kcal + 400 || d.prot < t.protLo - 30) return "bad";
     return "warn";
@@ -3705,7 +3709,7 @@ sommeil: Somme</pre></li>
   }
   function weekStatus(avg, seche, k) {
     if (!seche) return ["phase de masse", ""];
-    const p = phaseAt(k), t = tgFor(p);
+    const p = phaseAt(k), t = tgFor(p, k);
     if (p === "pdm") { // surplus visé : dessiné vers le haut
       if (avg > 100) return ["déficit", "bad"];
       if (avg > t.defHi + 100) return ["surplus plus faible que la cible", "warn"];
@@ -3860,9 +3864,10 @@ sommeil: Somme</pre></li>
   const WATCH_F = 1, BENCH_RE = /^developpe couche(?!.*(halt|smith|incline))/;
   const daysBetween = (a, b) => Math.round((parseKey(b) - parseKey(a)) / 864e5);
   function goalProposal() { // d'après son plan : fin vers mars (mai au plus tard), ~85 → ~80 kg, bilan le 21 déc
-    const p = phaseAt(todayKey());
-    if (p === "seche") return { p, end: "2027-03-31", kg: 5, bench: true, abs: true, absOk: false, steps: ["2026-12-21"].filter((x) => x > todayKey()) };
-    return { p, end: shift(todayKey(), 84), bench: true, abs: false, absOk: false, steps: [] };
+    const t = todayKey(), p = phaseAt(t), nx = phaseNext(t), end = nx ? shift(nx.from, -1) : null;
+    if (p === "seche") { const e = end || shift(t, 56), kg = Math.max(0.5, Math.round(((daysBetween(phaseFrom(t) || t, e) + 1) / 11) * 2) / 2); // ~700 kcal/j ≈ 1 kg / 11 j
+      return { p, end: e, kg, bench: true, abs: true, absOk: false, steps: [] }; }
+    return { p, end: end || shift(t, 84), bench: true, abs: false, absOk: false, steps: [] };
   }
   function benchBest(from, to) {
     let b = null;
@@ -3942,12 +3947,12 @@ sommeil: Somme</pre></li>
   }
   function saveGoal(g) { const next = clone(SET); next.goal = Object.assign({}, g, { at: new Date().toISOString() }); next.updatedAt = new Date().toISOString(); applySettings(next); }
   function stopPhaseNow() { // objectifs atteints : passer en maintien dès aujourd'hui
-    const t = todayKey(), next = clone(SET), ph = next.phases.filter((x) => x.from < t); ph.push({ p: "maintien", from: t }); next.phases = ph;
+    const t = todayKey(), next = clone(SET), ph = next.phases.filter((x) => x.from < t); ph.push({ p: "maintien", from: t }); next.phases = ph.concat(next.phases.filter((x) => x.from > t));
     next.updatedAt = new Date().toISOString(); const old = clone(SET); applySettings(next);
     toast("Maintien depuis aujourd'hui : cibles à jour", () => { const back = clone(old); back.updatedAt = new Date().toISOString(); applySettings(back); });
   }
   function renderGoal() {
-    const box = $("goalbody"), t = todayKey(), p = phaseAt(t), g0 = SET.goal && SET.goal.p === p ? SET.goal : null, g = g0 || goalProposal();
+    const box = $("goalbody"), t = todayKey(), p = phaseAt(t), g0 = SET.goal && SET.goal.p === p && SET.goal.end >= (phaseFrom(t) || t) ? SET.goal : null, g = g0 || goalProposal();
     box.innerHTML = "";
     $("goaltitle").textContent = "Objectif " + (p === "seche" ? "de la sèche" : p === "pdm" ? "de la prise de masse" : "du maintien");
     $("goalaside").textContent = g0 ? "fin prévue " + fmtDM(g.end) : "à valider";
@@ -5619,7 +5624,9 @@ sommeil: Somme</pre></li>
   function cleanSettings(o) {
     if (!o || typeof o !== "object") return clone(PH_DEFAULT);
     const out = { phases: [], defi: o.defi === 14 ? 14 : 7, tg: {} };
-    (Array.isArray(o.phases) ? o.phases : []).forEach((x) => { if (x && PH[x.p] && /^\d{4}-\d{2}-\d{2}$/.test(String(x.from))) out.phases.push({ p: x.p, from: String(x.from) }); });
+    (Array.isArray(o.phases) ? o.phases : []).forEach((x) => { if (x && PH[x.p] && /^\d{4}-\d{2}-\d{2}$/.test(String(x.from))) { const e = { p: x.p, from: String(x.from) }; if (typeof x.n === "string" && x.n.trim()) e.n = x.n.trim().slice(0, 30);
+      if (x.tg && typeof x.tg === "object") { const r = {}; TG_F.forEach((f) => { if (isNum(x.tg[f])) r[f] = x.tg[f]; }); if (Object.keys(r).length) e.tg = r; }
+      out.phases.push(e); } });
     out.phases.sort((a, b) => a.from.localeCompare(b.from));
     if (!out.phases.length) out.phases = clone(PH_DEFAULT.phases);
     if (o.tg && typeof o.tg === "object") Object.keys(PH).forEach((p) => {
@@ -5754,7 +5761,7 @@ sommeil: Somme</pre></li>
     if (back && back.focus) back.focus({ preventScroll: true });
   }
   function paintPhase(fill) {
-    const t = todayKey(), p = PS.sel, tg = tgFor(p);
+    const t = todayKey(), p = PS.sel, tg = tgFor(p, p === phaseAt(t) ? t : null), pe = p === phaseAt(t) ? phaseEntry(t) : null, nx = phaseNext(t);
     $("phopts").querySelectorAll(".phopt").forEach((b) => { const on = b.dataset.p === p; b.setAttribute("aria-checked", String(on)); b.tabIndex = on ? 0 : -1; });
     $("phwhat").textContent = PH[p].what;
     if (fill) {
@@ -5770,13 +5777,14 @@ sommeil: Somme</pre></li>
     const ba = burnAvg();
     $("phgap").textContent = "Écart visé : " + gapTxt(tg) + " par jour (dépense de la montre moins ce que tu manges)."
       + (tg.auto ? " Les kcal suivent ta dépense moyenne des 14 derniers jours" + (ba ? " (" + fmtN(Math.round(ba)) + ")" : "") + " : laisse le champ tel quel pour qu'elles s'ajustent seules." : "")
-      + " Les jours passés gardent la phase de leur date.";
+      + (pe && pe.tg && pe.n ? " Cibles de la période « " + pe.n + " »" + (nx ? " jusqu'au " + fmtDayMonth(shift(nx.from, -1)) : "") + "." : "")
+      + " Les jours passés gardent la phase de leur date." + (nx ? " Prochaine phase prévue : " + PH[nx.p].name.toLowerCase() + " le " + fmtDayMonth(nx.from) + "." : "");
     if (PS.gk + "|" + $("phgapv").value.trim() !== PS.ginit) { const X = num($("phgapv").value);
       $("phgap").textContent = PS.gk === "main" ? "Nouvel objectif : maintien, ±150 kcal autour de ta dépense. Valable jusqu'à ce que tu le changes ; les kcal à manger suivent ta dépense moyenne." : X ? "Nouvel objectif : " + (PS.gk === "def" ? "déficit" : "surplus") + " de " + fmtN(Math.round(X / 10) * 10 - 100) + " à " + fmtN(Math.round(X / 10) * 10 + 100) + " kcal par jour. Valable jusqu'à ce que tu le changes ; les kcal à manger suivent ta dépense moyenne." : ""; }
     const hl = $("phhist"); hl.innerHTML = "";
     SET.phases.forEach((x, i) => {
       const nx = SET.phases[i + 1], li = el("li");
-      li.append(el("b", null, PH[x.p].name), document.createTextNode(nx ? " · du " + fmtDayMonth(x.from) + " au " + fmtDayMonth(shift(nx.from, -1)) : " · depuis le " + fmtDayMonth(x.from)));
+      li.append(el("b", null, PH[x.p].name + (x.n ? " (" + x.n + ")" : "")), document.createTextNode((x.from > t ? " · prévu" : "") + (nx ? " · du " + fmtDayMonth(x.from) + " au " + fmtDayMonth(shift(nx.from, -1)) : " · depuis le " + fmtDayMonth(x.from))));
       hl.appendChild(li);
     });
   }
@@ -5801,10 +5809,11 @@ sommeil: Somme</pre></li>
     if (!(p === phaseAt(t) && d === phaseFrom(t))) {
       const ph = next.phases.filter((x) => x.from < d);
       if (!ph.length || ph[ph.length - 1].p !== p) ph.push({ p, from: d });
-      next.phases = ph;
+      next.phases = ph.concat(next.phases.filter((x) => x.from > t)); // le plan prévu reste
     }
     if (p === "pdm") next.defi = PS.defi;
     next.tg = Object.assign({}, next.tg); if (Object.keys(tg).length) next.tg[p] = tg; else delete next.tg[p];
+    { const pe = next.phases.filter((x) => x.from <= t).pop(); if (pe && pe.p === p && pe.tg) PH_FIELDS.forEach(([id, f]) => { if ($(id).value.trim() !== PS.init[f]) delete pe.tg[f]; }); }
     const strip = (o) => stable(Object.assign(cleanSettings(o), { updatedAt: null }));
     if (strip(next) === strip(old)) { closePhase(); return; }
     next.updatedAt = new Date().toISOString();
