@@ -2608,6 +2608,15 @@ sommeil: Somme</pre></li>
     });
     return n;
   }
+  function applyRen() { let n = 0; // renommages demandés (settings.ren) : séance, ancien nom → nouveau, entre deux dates ; passe par la synchro normale, ne fait rien une fois appliqué
+    (SET.ren || []).forEach((r) => {
+      Object.keys(days).filter((k) => k >= r.a && k <= r.b && days[k].session === r.s && !(k === cur && dirty)).forEach((k) => {
+        const d = days[k]; if (!Array.isArray(d.workout) || !d.workout.some((e) => norm(e.name) === norm(r.from) || (e.from && norm(e.from.name) === norm(r.from)))) return;
+        const doc = clone(d); renameIn(doc.workout, r.from, r.to); stage(k, doc, ["workout"]); n++;
+      });
+    });
+    return n;
+  }
   function linkNames(from, to, m) {
     flushSave();
     let nd = 0;
@@ -3419,7 +3428,7 @@ sommeil: Somme</pre></li>
   // hors ligne n'écrase jamais une saisie plus récente du même champ faite ailleurs.
   const OUTBOX_KEY = "carnet-outbox", CACHE_KEY = "carnet-cache", MARK_KEY = "carnet-mark", HIDE_KEY = "carnet-hide", META = ["date", "updatedAt", "ft"];
   const FATAL = ["invalid_argument", "quota_exceeded", "revoked", "not_granted", "capability_disabled", "capability_removed", "transform_error"];
-  const SEND_WAIT = (typeof window.__sendWait === "number" && window.__sendWait) || 20000, APP_V = "v48";
+  const SEND_WAIT = (typeof window.__sendWait === "number" && window.__sendWait) || 20000, APP_V = "v49";
   let outbox = {}, srv = {}, sending = {}, serverSeen = false, bootSlow = false, failures = 0, blocked = null, lastOk = null, cacheAt = null, pumpT = null, cacheT = null;
   let late = {}, gone = {}, lsOK = true, fragile = false, staged = false, bootInfo = null, diagSent = false;
   const sstore = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); return true; } catch (e) { return false; } } };
@@ -5743,6 +5752,11 @@ sommeil: Somme</pre></li>
       const S = {}; Object.keys(o.since).slice(0, 300).forEach((k) => { const v = o.since[k]; if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && k.trim()) S[k] = v; });
       if (Object.keys(S).length) out.since = S;
     }
+    if (Array.isArray(o.ren)) {
+      const okD = (x) => /^\d{4}-\d{2}-\d{2}$/.test(String(x)), R = o.ren.filter((r) => r && typeof r.s === "string" && typeof r.from === "string" && typeof r.to === "string" && r.from.trim() && r.to.trim() && norm(r.from) !== norm(r.to) && okD(r.a) && okD(r.b))
+        .slice(0, 30).map((r) => ({ s: r.s, from: r.from, to: r.to, a: r.a, b: r.b }));
+      if (R.length) out.ren = R;
+    }
     if (o.prog && typeof o.prog === "object" && Array.isArray(o.prog.list)) { // programme : séances dans l'ordre de la rotation
       const seen = new Set(), L = [];
       o.prog.list.slice(0, 20).forEach((x) => {
@@ -5757,7 +5771,7 @@ sommeil: Somme</pre></li>
     return out;
   }
   function settingsChanged() {
-    applyProg(); applyTargets();
+    applyProg(); if (serverSeen && applyRen()) pump(); applyTargets();
     if (!dirty && !typingNow()) loadDay(cur); else { paintNutrition(); paintDeficit(); }
     renderHist(); try { renderGoal(); } catch (e) { console.error(e); }
     if (view === "corps") renderCorps();
@@ -6099,6 +6113,7 @@ sommeil: Somme</pre></li>
       sendDiag();
     }
     rebuildDays(); paintHk();
+    if (sure) applyRen();
     const typing = typingNow();
     if (!dirty && !typing && diffFields(days[cur] || { date: cur }, loaded).length) loadDay(cur);
     else if (!dirty && !typing) { paintChoices(); paintDeficit(); fillDatalist(); paintSeanceHero(); }
