@@ -426,6 +426,16 @@ body.wrapping { overflow: hidden }
 .ordname { display: grid; min-width: 0 } .ordname b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .ordname span { font-size: 12px; color: var(--muted) }
 .ordbtn { height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 600 18px var(--body); cursor: pointer }
 .ordbtn:disabled { opacity: .3; cursor: default }
+.pglist { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none }
+.pgrow { display: grid; grid-template-columns: 1fr 44px 44px auto; gap: 6px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface) }
+.pgrow b { display: block; font-weight: 650 } .pgrow small { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.35 }
+.pgrow.off { grid-template-columns: 1fr auto; opacity: .8 }
+.pgex { display: grid; grid-template-columns: 1fr 58px 70px; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface) }
+.pgex input { min-width: 0; height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); font: 500 15px var(--body) }
+.pgex .pgn { grid-column: 1 / -1 } .pgex .pgl { font-size: 12px; color: var(--muted); align-self: center }
+.pgex .pgtools { grid-column: 1 / -1; display: flex; gap: 6px; justify-content: flex-end } .pgex .pgtools .ordbtn { width: 44px }
+.pgnums { grid-column: 1 / -1; display: grid; grid-template-columns: auto 64px auto 92px 1fr; gap: 6px; align-items: center }
+.pgact { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center }
 .trophy .nomedal { font-size: 20px; opacity: .55 }
 .trophy .lvl { display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: var(--sunk); color: var(--muted) }
 .trophy .lvl.l3, .trophy .lvl.l4 { background: #F6E7B0; color: #6B4E00 }
@@ -1029,6 +1039,7 @@ input[type="date"] { width: 100%; min-width: 0; height: 48px; padding: 0 12px; b
   <section class="card">
     <div class="ch"><h2>Type de séance</h2></div>
     <div class="segrid" id="session"></div>
+    <button class="linkish2" id="progedit" type="button">✎ Modifier mes séances</button>
     <div class="gymrow" id="gymrow"></div>
     <p class="hint" id="suggest" hidden></p>
     <div id="spwrap" class="spwrap" hidden>
@@ -1420,6 +1431,12 @@ sommeil: Somme</pre></li>
     <section class="card" id="mcard"></section>
   </div>
 </div>
+<div class="sheet" id="pgsheet" hidden>
+  <div class="sheetbox" role="dialog" aria-modal="true" aria-labelledby="pgtitle">
+    <div class="ch"><h2 id="pgtitle">Mes séances</h2><button class="icon" id="pgclose" type="button" aria-label="Fermer"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
+    <div id="pgbody" style="display:grid;gap:12px"></div>
+  </div>
+</div>
 <div class="sheet" id="phsheet" hidden>
   <div class="sheetbox" role="dialog" aria-modal="true" aria-labelledby="phtitle">
     <div class="ch"><h2 id="phtitle">Phase et cibles</h2><button class="icon" id="phclose" type="button" aria-label="Fermer"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
@@ -1463,10 +1480,11 @@ sommeil: Somme</pre></li>
   };
   const PH_DEFAULT = { phases: [{ p: "pdm", from: "2026-07-16" }, { p: "seche", from: SECHE_START }], defi: 7, tg: {} };
   let SET = JSON.parse(JSON.stringify(PH_DEFAULT)), evals = null;
-  const ROT = ["Push 1", "Dos 1", "Jambes A", "Push 2", "Dos 2", "Jambes B"];
+  const ROT0 = ["Push 1", "Dos 1", "Jambes A", "Push 2", "Dos 2", "Jambes B"]; // programme de départ
+  let ROT = ROT0.slice(), STR_ALL = new Set(ROT0); // rotation en cours (réglage prog) ; STR_ALL = toutes les séances de muscu, retirées comprises (historique)
   const SPECIAL = "Spéciale"; // séance à part (test de record…) : compte pour les records, jamais comme repère des séances habituelles
-  const SESSIONS = ROT.concat(["Course", "Sport", SPECIAL, "Repos"]);
-  const isStr = (s) => ROT.includes(s) || s === SPECIAL;
+  const OTHER_S = ["Course", "Sport", SPECIAL, "Repos"];
+  const isStr = (s) => STR_ALL.has(s) || s === SPECIAL;
   const spOut = (d, session) => !!d && d.session === SPECIAL && session !== SPECIAL;
   const BY_DAY = { 1: "Push 1", 2: "Dos 1", 3: "Jambes A", 4: "Push 2", 5: "Dos 2", 6: "Jambes B", 0: "Course" };
   // Séances types (programme de sèche). Dès qu'une séance est notée, c'est la dernière séance du même type qui sert de modèle.
@@ -1478,6 +1496,27 @@ sommeil: Somme</pre></li>
     "Dos 2": [["Tirage vertical prise neutre", 3], ["Tirage horizontal serré machine", 3], ["Pullover poulie", 3], ["Tirage horizontal prise large", 3], ["Pec fly inverse", 3], ["Curl pupitre", 3], ["Crunch poulie", 3]],
     "Jambes B": [["Fente Smith", 3], ["Leg curl assis", 3], ["Leg extension", 3], ["Fente bulgare", 3], ["Adducteurs", 2], ["Abducteurs", 2], ["Roue abdominale", 3], ["Gainage latéral", 3]]
   };
+  function progList() { // séances du programme dans l'ordre de la rotation : réglage prog, sinon le programme de départ
+    const L = SET.prog && Array.isArray(SET.prog.list) && SET.prog.list.length ? SET.prog.list : null;
+    return L || ROT0.map((name) => ({ name, ex: lastDone(name) || (TPL[name] || []).map(([n, c]) => ({ n, s: c })) }));
+  }
+  function lastDone(name) { // la séance telle que tu l'as faite la dernière fois (exercices et séries de travail)
+    const k = Object.keys(days).filter((x) => days[x].session === name && hasFilled(days[x].workout)).sort().pop(); if (!k) return null;
+    return days[k].workout.filter((e) => e.name).map((e) => ({ n: e.from && e.keep === false ? e.from.name : e.name, s: Math.max(1, (e.sets || []).filter((x) => filled(x) && !x.wu).length) }));
+  }
+  function progOf(s) { return progList().find((x) => x.name === s) || null; }
+  function progReps(session, ex) { const P = SET.prog ? progOf(session) : null, nn = norm((ex.from && ex.from.name) || ex.name); const e = P && P.ex.find((x) => norm(x.n) === nn); return e && e.r ? e.r : null; }
+  function applyProg() {
+    const L = progList(), on = L.filter((x) => !x.off).map((x) => x.name);
+    ROT = on.length ? on : ROT0.slice(); STR_ALL = new Set(ROT0.concat(L.map((x) => x.name)));
+  }
+  let chipSig = "";
+  function paintSessionChips() {
+    const list = ROT.slice(); if (state.session && isStr(state.session) && state.session !== SPECIAL && !list.includes(state.session)) list.push(state.session);
+    const all = list.concat(OTHER_S), sig = all.join("|"); if (sig === chipSig) return; chipSig = sig;
+    const box = $("session"), fs = document.activeElement && document.activeElement.parentNode === box ? document.activeElement.dataset.s : null; box.innerHTML = "";
+    all.forEach((o) => { const b = el("button", "chip", o); b.type = "button"; b.dataset.s = o; b.onclick = () => pickSession(o); box.appendChild(b); if (o === fs) b.focus(); });
+  }
   const CARDIO_TYPES = ["Tapis incliné", "Vélo", "Elliptique", "Rameur", "Escalier", "Autre"];
   const SPORT_TYPES = ["Body Combat", "Body Pump", "Body Attack", "RPM / vélo en salle", "Vélo", "Natation", "Boxe", "HIIT / CrossFit", "Foot", "Padel / tennis", "Basket", "Randonnée", "Ski", "Yoga / mobilité", "Autre"];
   const PAINS = ["Aucune", "Lombaires", "Fesse-cuisse", "Autre"];
@@ -1744,10 +1783,19 @@ sommeil: Somme</pre></li>
     return { sets, kg, rec };
   }
   function unitFor(name, before) { const l = lastFor(name, before, null, "*"); return l ? l.ex.unit || "kg" : gymById(gymAt(before)).unit || "lb"; } // Trinidad : lb ; sinon l'unité de la salle
+  function progEx(x, before) { // exercice du programme : unité et machine de la dernière fois qu'il a été fait dans cette salle
+    const nn = norm(x.n); let src = null;
+    for (const k of pastDays(before)) { const e = (Array.isArray(days[k].workout) ? days[k].workout : []).find((e) => norm(e.name) === nn && (e.sets || []).some(filled)); if (e) { src = e; break; } }
+    const o = { name: x.n, unit: src ? src.unit || "kg" : unitFor(x.n, before), sets: blank(x.s || 3), from: { name: x.n } };
+    if (src && src.machine) { o.machine = src.machine; o.from.machine = src.machine; }
+    return o;
+  }
   function getTemplate(session, before) {
+    const P = SET.prog ? progOf(session) : null;
     for (const k of pastDaysAll(before)) {
       const d = days[k];
       if (d.session === session && Array.isArray(d.workout) && d.workout.length) {
+        if (P && P.at && k <= P.at) break; // séance modifiée dans « Mes séances » depuis : on part du programme
         const cut = inCut(before) && !inCut(k); // modèle pris hors sèche : une série de travail sur quatre en moins
         return d.workout.map((e) => { const f = (e.sets || []).filter(filled);
           let sets = f.length ? f.map((x) => (x.wu ? { w: null, r: null, wu: true } : { w: null, r: null })) : blank((e.sets || []).length);
@@ -1759,6 +1807,7 @@ sommeil: Somme</pre></li>
           return o; });
       }
     }
+    if (P) return P.ex.map((x) => progEx(x, before));
     return (TPL[session] || []).map(([name, c]) => ({ name, unit: unitFor(name, before), sets: blank(c), from: { name } }));
   }
   function lastSessionKey(s, before) { for (const k of pastDaysAll(before)) if (days[k].session === s && hasFilled(days[k].workout)) return k; return null; }
@@ -1893,7 +1942,7 @@ sommeil: Somme</pre></li>
   }
 
   // ---------- contrôles fixes ----------
-  SESSIONS.forEach((o) => { const b = el("button", "chip", o); b.type = "button"; b.dataset.s = o; b.onclick = () => pickSession(o); $("session").appendChild(b); });
+  paintSessionChips();
   PAINS.forEach((o) => { const b = el("button", "chip", o); b.type = "button"; b.dataset.s = o;
     b.onclick = () => { state.pain = state.pain === o ? null : o; paintChoices(); queueSave(); }; $("pain").appendChild(b); });
   document.querySelectorAll(".scale").forEach((box) => {
@@ -1961,7 +2010,7 @@ sommeil: Somme</pre></li>
     if (changed) toast("Salle : " + gymById(id).name + ". Repères de cette salle.");
   }
   function paintChoices() {
-    paintGyms();
+    paintSessionChips(); paintGyms();
     const sg = state.session ? null : suggestion(cur);
     document.querySelectorAll("#session .chip").forEach((b) => { b.setAttribute("aria-pressed", String(state.session === b.dataset.s)); b.classList.toggle("sugg", !!sg && sg.s === b.dataset.s); });
     $("suggest").hidden = !sg;
@@ -2731,7 +2780,8 @@ sommeil: Somme</pre></li>
       const xm = el("span", "exmin"); xm.id = "exmin-" + i; xm.hidden = true; top.appendChild(xm);
       if (rc) top.appendChild(el("span", "exrec", "🏆 Record : " + (isNum(rc.st.w) && rc.st.w > 0 ? setLabel(rc.st) + " " + (isPl(rc.u) ? "plaques" : rc.u) : rc.st.r + " reps") + " · " + fmtDMY(rc.k)));
       if (lnx) top.appendChild(el("span", "exnx", "📝 " + fmtShort(lnx.k) + " : " + lnx.t));
-      top.hidden = !(rc || lnx); card.appendChild(top);
+      const trp = isStr(state.session) ? progReps(state.session, ex) : null; if (trp) top.appendChild(el("span", "exnx", "🎯 " + trp + (/^[\d\s×x–-]+$/.test(trp) ? " reps" : "")));
+      top.hidden = !(rc || lnx || trp); card.appendChild(top);
     }
     if (ex.name && !(ex.sets || []).some(filled) && !(pickOpen && pickOpen.i === i) && !swapped(ex)) {
       const na = el("button", "nadispo", "⇄ Pas dispo ? Remplacer"); na.type = "button"; na.id = "na-" + i;
@@ -2986,7 +3036,7 @@ sommeil: Somme</pre></li>
   }
   function fillDatalist() {
     const names = new Set();
-    Object.values(TPL).forEach((l) => l.forEach(([nm]) => names.add(nm)));
+    Object.values(TPL).forEach((l) => l.forEach(([nm]) => names.add(nm))); if (SET.prog) progList().forEach((p) => p.ex.forEach((x) => names.add(x.n)));
     Object.values(days).forEach((d) => (Array.isArray(d.workout) ? d.workout : []).forEach((e) => e.name && names.add(e.name)));
     const dl = $("exnames"); dl.innerHTML = "";
     [...names].sort((a, b) => a.localeCompare(b, "fr")).forEach((nm) => { const o = document.createElement("option"); o.value = nm; dl.appendChild(o); });
@@ -3369,7 +3419,7 @@ sommeil: Somme</pre></li>
   // hors ligne n'écrase jamais une saisie plus récente du même champ faite ailleurs.
   const OUTBOX_KEY = "carnet-outbox", CACHE_KEY = "carnet-cache", MARK_KEY = "carnet-mark", HIDE_KEY = "carnet-hide", META = ["date", "updatedAt", "ft"];
   const FATAL = ["invalid_argument", "quota_exceeded", "revoked", "not_granted", "capability_disabled", "capability_removed", "transform_error"];
-  const SEND_WAIT = (typeof window.__sendWait === "number" && window.__sendWait) || 20000, APP_V = "v47";
+  const SEND_WAIT = (typeof window.__sendWait === "number" && window.__sendWait) || 20000, APP_V = "v48";
   let outbox = {}, srv = {}, sending = {}, serverSeen = false, bootSlow = false, failures = 0, blocked = null, lastOk = null, cacheAt = null, pumpT = null, cacheT = null;
   let late = {}, gone = {}, lsOK = true, fragile = false, staged = false, bootInfo = null, diagSent = false;
   const sstore = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); return true; } catch (e) { return false; } } };
@@ -5693,17 +5743,29 @@ sommeil: Somme</pre></li>
       const S = {}; Object.keys(o.since).slice(0, 300).forEach((k) => { const v = o.since[k]; if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && k.trim()) S[k] = v; });
       if (Object.keys(S).length) out.since = S;
     }
+    if (o.prog && typeof o.prog === "object" && Array.isArray(o.prog.list)) { // programme : séances dans l'ordre de la rotation
+      const seen = new Set(), L = [];
+      o.prog.list.slice(0, 20).forEach((x) => {
+        if (!x || typeof x.name !== "string") return; const name = x.name.trim().slice(0, 30); if (!name || seen.has(name) || OTHER_S.includes(name)) return; seen.add(name);
+        const ex = (Array.isArray(x.ex) ? x.ex : []).filter((e) => e && typeof e.n === "string" && e.n.trim()).slice(0, 20).map((e) => {
+          const r = { n: e.n.trim().slice(0, 60), s: isNum(e.s) && e.s >= 1 && e.s <= 10 ? Math.round(e.s) : 3 }; if (typeof e.r === "string" && e.r.trim()) r.r = e.r.trim().slice(0, 16); return r; });
+        const r = { name, ex }; if (/^\d{4}-\d{2}-\d{2}$/.test(String(x.at))) r.at = String(x.at); if (x.off === true) r.off = true; L.push(r);
+      });
+      if (L.length) out.prog = { list: L };
+    }
     if (typeof o.updatedAt === "string") out.updatedAt = o.updatedAt;
     return out;
   }
   function settingsChanged() {
-    applyTargets();
+    applyProg(); applyTargets();
     if (!dirty && !typingNow()) loadDay(cur); else { paintNutrition(); paintDeficit(); }
     renderHist(); try { renderGoal(); } catch (e) { console.error(e); }
     if (view === "corps") renderCorps();
     if (view === "ev" && !(evEdit || evForm)) renderEvents();
     if (view === "ev" && !rcEdit) renderRecipes();
     if (PS) paintPhase(false);
+    if (PG && PG.edit == null) paintProg();
+    paintSessionChips();
   }
   function applySettings(next) { SET = cleanSettings(next); store.set(SET_PENDING, JSON.stringify(SET)); settingsChanged(); pushSettings(); }
   function pushSettings() {
@@ -5822,6 +5884,102 @@ sommeil: Somme</pre></li>
     toast(PH[np].name + (nf ? " depuis le " + fmtDayMonth(nf) : "") + " : objectifs et cibles à jour", () => { const back = clone(old); back.updatedAt = new Date().toISOString(); applySettings(back); });
   }
   $("phase").onclick = openPhase;
+  // ---------- Mes séances : modifier le programme, créer ou retirer une séance ----------
+  let PG = null;
+  const doneEver = (name) => Object.keys(days).some((k) => days[k].session === name);
+  function openProg() { flushSave(); PG = { back: document.activeElement, edit: null }; paintProg(); $("pgsheet").hidden = false; document.body.classList.add("noscroll"); $("pgclose").focus(); }
+  function closeProg() { if (!PG) return; const back = PG.back; PG = null; $("pgsheet").hidden = true; document.body.classList.remove("noscroll"); if (back && back.focus) back.focus({ preventScroll: true }); }
+  function saveProg(list, msg, session) {
+    const old = clone(SET), next = clone(SET); next.prog = { list }; next.updatedAt = new Date().toISOString(); applySettings(next);
+    // séance du jour pas encore commencée : elle prend tout de suite le nouveau programme
+    if (session && state.session === session && !hasFilled(state.workout) && cur >= todayKey()) { state.workout = getTemplate(session, cur); state.workoutFor = session; renderWorkout(); queueSave(); }
+    toast(msg, () => { const back = clone(old); back.updatedAt = new Date().toISOString(); applySettings(back); if (PG && PG.edit == null) paintProg(); });
+  }
+  function paintProg(focusSel) {
+    const box = $("pgbody"); box.innerHTML = ""; $("pgtitle").textContent = "Mes séances";
+    const L = clone(progList()), on = L.map((x, i) => [x, i]).filter(([x]) => !x.off), off = L.map((x, i) => [x, i]).filter(([x]) => x.off);
+    box.appendChild(el("p", "hint", "Dans l'ordre de ta rotation : après ta dernière séance, l'appli te propose la suivante. Une séance modifiée se charge avec ses nouveaux exercices (et tes charges de la dernière fois) dès la prochaine fois."));
+    const ul = el("ul", "pglist");
+    on.forEach(([x, i], j) => {
+      const li = el("li", "pgrow"), tx = el("div");
+      tx.append(el("b", null, x.name), el("small", null, x.ex.length + " exercices · " + x.ex.reduce((a, e) => a + e.s, 0) + " séries" + (x.ex.length ? " · " + x.ex.slice(0, 3).map((e) => e.n).join(", ") + (x.ex.length > 3 ? "…" : "") : "")));
+      const up = el("button", "ordbtn", "↑"), dn = el("button", "ordbtn", "↓"), ed = el("button", "linkish2", "Modifier");
+      [up, dn, ed].forEach((b) => (b.type = "button")); up.id = "pgup-" + j; dn.id = "pgdn-" + j; ed.id = "pged-" + j;
+      up.setAttribute("aria-label", "Monter " + x.name); dn.setAttribute("aria-label", "Descendre " + x.name); ed.setAttribute("aria-label", "Modifier " + x.name);
+      up.disabled = j === 0; dn.disabled = j === on.length - 1;
+      const mv = (d) => { const a = on[j][1], b = on[j + d][1], M = clone(L); const t = M[a]; M[a] = M[b]; M[b] = t; saveProg(M, "Ordre de la rotation changé"); paintProg("#" + (d < 0 ? "pgup-" + Math.max(0, j - 1) : "pgdn-" + Math.min(on.length - 1, j + 1))); };
+      up.onclick = () => mv(-1); dn.onclick = () => mv(1); ed.onclick = () => editProg(i);
+      li.append(tx, up, dn, ed); ul.appendChild(li);
+    });
+    box.appendChild(ul);
+    const nw = el("button", "btn ghost", "+ Nouvelle séance"); nw.type = "button"; nw.id = "pgnew"; nw.onclick = () => editProg(-1); box.appendChild(nw);
+    if (off.length) {
+      box.appendChild(el("div", "msub", "Retirées de la rotation"));
+      const u2 = el("ul", "pglist");
+      off.forEach(([x, i]) => { const li = el("li", "pgrow off"), tx = el("div"); tx.append(el("b", null, x.name), el("small", null, "Son historique et tes records restent."));
+        const b = el("button", "linkish2", "Remettre"); b.type = "button"; b.onclick = () => { const M = clone(L); delete M[i].off; saveProg(M, x.name + " remise dans la rotation"); paintProg(); };
+        li.append(tx, b); u2.appendChild(li); });
+      box.appendChild(u2);
+    }
+    if (focusSel) { const t = box.querySelector(focusSel); if (t && !t.disabled) t.focus(); }
+  }
+  function editProg(i) {
+    const L = progList(), x = i >= 0 ? clone(L[i]) : { name: "", ex: [{ n: "", s: 3 }] };
+    PG.edit = i; PG.ed = x; PG.orig = i >= 0 ? stable(L[i].ex) : ""; PG.lock = i >= 0 && doneEver(L[i].name); paintEdit(i >= 0 ? null : "#pgname");
+  }
+  function paintEdit(focusSel) {
+    const box = $("pgbody"), x = PG.ed, isNew = PG.edit < 0; box.innerHTML = ""; $("pgtitle").textContent = isNew ? "Nouvelle séance" : x.name;
+    const lab = el("label", "f"), nm = el("input"); lab.appendChild(el("span", "lab", "Nom de la séance")); nm.type = "text"; nm.id = "pgname"; nm.value = x.name; nm.maxLength = 30; nm.autocomplete = "off"; nm.placeholder = "Ex. Dos biceps";
+    nm.disabled = PG.lock; nm.oninput = () => { x.name = nm.value; }; lab.appendChild(nm); box.appendChild(lab);
+    if (PG.lock) box.appendChild(el("p", "hint", "Déjà faite : son nom reste pour garder ton historique et tes repères. Pour un autre nom, crée une nouvelle séance (et retire celle-ci)."));
+    box.appendChild(el("div", "msub", "Exercices, dans l'ordre"));
+    x.ex.forEach((e, j) => {
+      const r = el("div", "pgex"), n = el("input", "pgn"); n.type = "text"; n.id = "pgn-" + j; n.value = e.n; n.placeholder = "Nom de l'exercice"; n.setAttribute("list", "exnames"); n.autocomplete = "off"; n.setAttribute("aria-label", "Exercice " + (j + 1));
+      n.oninput = () => { e.n = n.value; };
+      const nums = el("div", "pgnums"), sI = el("input"), rI = el("input"); sI.type = "text"; sI.inputMode = "numeric"; sI.id = "pgs-" + j; sI.value = String(e.s); sI.setAttribute("aria-label", "Séries");
+      sI.oninput = () => { const v = parseInt(sI.value, 10); if (v >= 1 && v <= 10) e.s = v; };
+      rI.type = "text"; rI.id = "pgr-" + j; rI.value = e.r || ""; rI.placeholder = "8-10"; rI.maxLength = 16; rI.autocomplete = "off"; rI.setAttribute("aria-label", "Reps visées");
+      rI.oninput = () => { const v = rI.value.trim(); if (v) e.r = v; else delete e.r; };
+      nums.append(el("span", "pgl", "Séries"), sI, el("span", "pgl", "Reps visées"), rI, el("span"));
+      const tools = el("div", "pgtools"), up = el("button", "ordbtn", "↑"), dn = el("button", "ordbtn", "↓"), del = iconBtn("x", "Retirer " + (e.n || "cet exercice"));
+      up.type = dn.type = "button"; up.id = "pgxu-" + j; dn.id = "pgxd-" + j; up.disabled = j === 0; dn.disabled = j === x.ex.length - 1;
+      up.setAttribute("aria-label", "Monter " + (e.n || "l'exercice")); dn.setAttribute("aria-label", "Descendre " + (e.n || "l'exercice"));
+      up.onclick = () => { x.ex.splice(j - 1, 0, x.ex.splice(j, 1)[0]); paintEdit("#pgxu-" + Math.max(0, j - 1)); };
+      dn.onclick = () => { x.ex.splice(j + 1, 0, x.ex.splice(j, 1)[0]); paintEdit("#pgxd-" + Math.min(x.ex.length - 1, j + 1)); };
+      del.onclick = () => { x.ex.splice(j, 1); paintEdit(x.ex.length ? "#pgn-" + Math.min(j, x.ex.length - 1) : "#pgadd"); };
+      tools.append(up, dn, del); r.append(n, nums, tools); box.appendChild(r);
+    });
+    const add = el("button", "linkbtn"); add.type = "button"; add.id = "pgadd"; add.append(ico("plus"), document.createTextNode("Ajouter un exercice"));
+    add.onclick = () => { x.ex.push({ n: "", s: 3 }); paintEdit("#pgn-" + (x.ex.length - 1)); }; box.appendChild(add);
+    const msg = el("p", "phmsg"); msg.id = "pgmsg"; msg.setAttribute("role", "alert"); msg.hidden = true; box.appendChild(msg);
+    const act = el("div", "pgact"), sv = el("button", "btn", "Enregistrer"), cn = el("button", "btn ghost", "Annuler"); sv.type = cn.type = "button"; sv.id = "pgsave";
+    cn.onclick = () => { PG.edit = null; paintProg(); }; sv.onclick = saveEdit;
+    const bt = el("div"); bt.style.display = "flex"; bt.style.gap = "8px"; bt.append(cn, sv); act.appendChild(bt);
+    if (!isNew) { const rm = el("button", "linkish2 evdel", "Retirer cette séance"); rm.type = "button"; rm.id = "pgrm"; rm.onclick = removeProg; act.appendChild(rm); }
+    box.appendChild(act);
+    if (focusSel) { const t = box.querySelector(focusSel); if (t && !t.disabled) t.focus(); }
+  }
+  function saveEdit() {
+    const x = PG.ed, L = clone(progList()), i = PG.edit, msg = $("pgmsg"), bad = (t, f) => { msg.textContent = t; msg.hidden = false; if (f) { const e = $(f); if (e) e.focus(); } };
+    const name = x.name.trim(); x.ex = x.ex.map((e) => Object.assign(e, { n: e.n.trim() })).filter((e) => e.n);
+    if (!name) return bad("Donne un nom à la séance.", "pgname");
+    if (OTHER_S.includes(name) || L.some((y, j) => j !== i && y.name.toLowerCase() === name.toLowerCase())) return bad("Ce nom existe déjà : choisis-en un autre.", "pgname");
+    if (!x.ex.length) { x.ex.push({ n: "", s: 3 }); paintEdit("#pgn-0"); return bad("Ajoute au moins un exercice.", "pgn-0"); }
+    const r = { name, ex: x.ex.map((e) => { const o = { n: e.n, s: e.s }; if (e.r) o.r = e.r; return o; }) };
+    if (i >= 0) { if (L[i].off) r.off = true; if (L[i].at) r.at = L[i].at; if (stable(r.ex) !== PG.orig || name !== L[i].name) r.at = todayKey(); L[i] = r; }
+    else { r.at = todayKey(); L.push(r); }
+    PG.edit = null; saveProg(L, i >= 0 ? name + " enregistrée" : name + " ajoutée à la rotation", name); paintProg();
+  }
+  function removeProg() {
+    const L = clone(progList()), i = PG.edit, x = L[i];
+    if (L.filter((y) => !y.off).length <= 1 && !x.off) { const m = $("pgmsg"); m.textContent = "Garde au moins une séance dans la rotation."; m.hidden = false; return; }
+    if (doneEver(x.name)) L[i].off = true; else L.splice(i, 1);
+    PG.edit = null; saveProg(L, x.name + " retirée de la rotation"); paintProg();
+  }
+  $("progedit").onclick = openProg;
+  $("pgclose").onclick = closeProg;
+  $("pgsheet").addEventListener("click", (e) => { if (e.target === $("pgsheet")) closeProg(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && PG) { e.preventDefault(); if (PG.edit != null) { PG.edit = null; paintProg(); } else closeProg(); } });
   $("phclose").onclick = closePhase; $("phcancel").onclick = closePhase; $("phsave").onclick = savePhase;
   $("phsheet").addEventListener("click", (e) => { if (e.target === $("phsheet")) closePhase(); });
   $("phsheet").addEventListener("keydown", (e) => {
